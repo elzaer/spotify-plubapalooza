@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campapalooza Mixer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>🏕️ Campapalooza Mixer</h1>
+    <p class="tag">Merge the mates' playlists, remove duplicates, shuffle properly, and play each song once.</p>
+    <div id="who" class="who"></div>
+  </header>
+
+  <main>
+    <div id="error" class="error" hidden></div>
+
+    <section id="login-view" hidden>
+      <p>Sign in with the Spotify account that will play the music at camp.</p>
+      <button id="login-btn" class="primary">Sign in with Spotify</button>
+    </section>
+
+    <section id="app-view" hidden>
+      <div class="card">
+        <h2>1 · Pick the playlists</h2>
+        <p class="hint">Tick each mate's playlist and set whose picks they are. Mates' lists show up here once they've added you as a collaborator (or once you've followed them).</p>
+        <div class="row">
+          <input id="filter" type="search" placeholder="Filter playlists…">
+          <input id="paste-url" type="text" placeholder="…or paste a playlist link">
+          <button id="paste-btn">Add</button>
+        </div>
+        <div id="playlists" class="playlists">Loading your playlists…</div>
+      </div>
+
+      <div class="card">
+        <h2>2 · Mix</h2>
+        <div class="row settings">
+          <label>No repeat artist within <input id="gap" type="number" min="0" max="50" value="10"> songs</label>
+          <label><input id="spread" type="checkbox" checked> Spread each mate's picks evenly</label>
+        </div>
+        <button id="mix-btn" class="primary" disabled>Load &amp; mix</button>
+        <span id="mix-status" class="status"></span>
+      </div>
+
+      <div class="card" id="result" hidden>
+        <h2>3 · Check it &amp; send to Spotify</h2>
+        <div id="stats" class="stats"></div>
+        <div class="row">
+          <button id="reroll-btn">🎲 Re-roll the order</button>
+          <button id="csv-btn">Download CSV</button>
+        </div>
+        <div class="row">
+          <input id="pl-name" type="text">
+          <button id="create-btn" class="primary">Create playlist in Spotify</button>
+        </div>
+        <div id="create-status" class="status"></div>
+        <div class="table-wrap">
+          <table id="preview">
+            <thead><tr><th>#</th><th>Song</th><th>Artist</th><th>Picked by</th><th>Time</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Play the result in Spotify with <b>shuffle off</b> and <b>repeat off</b>. Download it before you lose signal.</footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
