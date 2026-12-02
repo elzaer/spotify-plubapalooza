@@ -1,4 +1,4 @@
-# Camping Tunez: Design & Build Plan (v0.4, 1 Dec 2026)
+# Camping Tunez: Design & Build Plan (v0.5, 3 Dec 2026)
 
 ## What it's for
 Four mates each make a 100-song playlist. They're merged into one **Campapalooza** playlist with duplicates removed, and it plays offline at camp. Spotify's shuffle repeats songs, so up to now the order was scrambled by hand and played with shuffle off.
@@ -9,7 +9,7 @@ Four mates each make a 100-song playlist. They're merged into one **Campapalooza
 | # | Feature | Status |
 |---|---|---|
 | **Core** | Merge 4 playlists, remove duplicates, shuffle well, **play every song exactly once**, offline | ✅ Mixer v1 built (`mixer/`) |
-| Stretch | **Clips between songs after 10am** ("BEER RUUUN!!", comedy bits) | Next: Android app |
+| Stretch | **Clips between songs after 10am** ("BEER RUUUN!!", comedy bits) | ✅ Clips app v1 built (`android/`), needs testing on the S23 |
 | ~~Time of day~~ | Dropped. Listening patterns vary too much. Maybe next year. | Parked |
 
 ## Core: smart mixer (no custom player needed)
@@ -30,7 +30,8 @@ Spotify Development Mode (Feb 2026 rules): the app owner needs Premium; 1 Client
 - After 10am, following set rules (e.g. a clip every 5–8 songs, Beer Run at most once an hour), it **plays a clip over Spotify** by temporarily taking audio focus: Spotify pauses, the clip plays, Spotify resumes.
 - **Clip library**: categories, time windows, how often each can play. Clips are recorded voice memos.
 - Needs testing: that Spotify reliably resumes on the S23. It needs a foreground service, and the app's battery setting set to **Unrestricted** in One UI.
-- Installed directly as an APK built from Android Studio on Linux. It's the first APK build for this project, so the guide should walk through every step.
+- **As built (v1):** the app reads Spotify's media session through Notification access, then uses pause → clip → `seekTo(0)` + play. That's more precise than taking audio focus, and the new song restarts from 0:00. Clips play at media volume with a LoudnessEnhancer boost (+6 dB by default). Every clip in a category plays once before any repeats. A foreground service (`mediaPlayback`) shows a notification with "Clip now" and "Stop".
+- **Build and install:** GitHub Actions runs the unit tests and builds the APK on every push to `android/`, then publishes it to the `clips-latest` release. Install it on the phone from that link. The debug key is committed so updates install over the previous version. No Android Studio is needed. Install and test steps are in `android/README.md`.
 
 ## Build plan (2 weeks)
 1. **This week:** Spotify app setup, then the mixer (done), then test with last year's lists, then build the real playlist once the mates' lists are in.
