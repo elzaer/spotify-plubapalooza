@@ -145,7 +145,7 @@ export async function getMyPlaylists() {
 
 export async function getPlaylist(id) {
   const p = await api(`/playlists/${id}?fields=id,name,owner(id,display_name),collaborative`);
-  return { id: p.id, name: p.name, owner: p.owner?.display_name || p.owner?.id, ownerId: p.owner?.id };
+  return { id: p.id, name: p.name, owner: p.owner?.display_name || p.owner?.id, ownerId: p.owner?.id, collaborative: !!p.collaborative };
 }
 
 /** All music tracks in a playlist (skips local files, podcasts and unavailable items). */

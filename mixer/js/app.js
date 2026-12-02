@@ -17,7 +17,11 @@ function showError(err) {
   console.error(err);
   const box = $('#error');
   let msg = err?.message || String(err);
-  if (err?.status === 403) msg += '\n\nIn Development Mode you can only read playlists you own or collaborate on. Ask the playlist owner to add you as a collaborator, or copy the songs into a playlist you own.';
+  if (err?.status === 403) msg += '\n\nSpotify only lets this app read playlists you own or collaborate on, and this one was shared with you. Make your own copy in the Spotify app:'
+    + '\n  1. Open the playlist in Spotify (desktop is easiest).'
+    + '\n  2. Click any song, then press Ctrl+A (Cmd+A on Mac) to select them all.'
+    + '\n  3. Right-click → Add to playlist → New playlist.'
+    + '\n  4. Come back here and refresh the page. Pick the new copy instead of the shared one.';
   box.textContent = msg;
   box.hidden = false;
 }
@@ -30,10 +34,18 @@ function fmtDuration(ms) {
 const fmtTime = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
 // ---------- Playlists ----------
+// Development Mode only lets us read the songs in playlists we own or collaborate on.
+// `collaborative` is the best signal we get. It doesn't prove we were added, but the 403 message covers that case.
+const canRead = p => p.ownerId === state.me?.id || p.collaborative;
+const spotifyUrl = id => `https://open.spotify.com/playlist/${id}`;
+
 function renderPlaylists() {
   const f = $('#filter').value.toLowerCase();
-  const list = state.playlists.filter(p => !f || p.name.toLowerCase().includes(f) || p.owner.toLowerCase().includes(f));
-  if (!list.length) { $('#playlists').innerHTML = '<p class="hint">No playlists match.</p>'; return; }
+  const matches = state.playlists.filter(p => !f || p.name.toLowerCase().includes(f) || p.owner.toLowerCase().includes(f));
+  const list = matches.filter(canRead);
+  renderShared(matches.filter(p => !canRead(p)), f);
+  updateMixButton();
+  if (!list.length) { $('#playlists').innerHTML = `<p class="hint">${f ? 'No playlists you can merge match.' : 'No playlists you own or collaborate on yet.'}</p>`; return; }
   $('#playlists').innerHTML = list.map(p => {
     const sel = state.selected.has(p.id);
     return `<div class="pl ${sel ? 'selected' : ''}" data-id="${p.id}">
@@ -43,7 +55,17 @@ function renderPlaylists() {
       <input type="text" class="mate" placeholder="Mate's name" value="${esc(state.selected.get(p.id) ?? '')}" ${sel ? '' : 'disabled'}>
     </div>`;
   }).join('');
-  updateMixButton();
+}
+
+function renderShared(list, filtering) {
+  const total = state.playlists.filter(p => !canRead(p)).length;
+  $('#shared-wrap').hidden = !total;
+  $('#shared-count').textContent = filtering ? `${list.length} of ${total}` : total;
+  $('#shared').innerHTML = list.length ? list.map(p => `<div class="pl shared-row">
+      ${p.image ? `<img src="${esc(p.image)}" alt="">` : '<div class="noimg"></div>'}
+      <div class="meta">${esc(p.name)}<small>by ${esc(p.owner)}${p.count != null ? ` · ${p.count} songs` : ''}</small></div>
+      <a href="${esc(spotifyUrl(p.id))}" target="_blank" rel="noopener">Open in Spotify</a>
+    </div>`).join('') : '<p class="hint">No shared playlists match.</p>';
 }
 
 function defaultMateName(p) {
@@ -74,10 +96,12 @@ $('#paste-btn').addEventListener('click', async () => {
   try {
     if (!state.playlists.some(p => p.id === id)) state.playlists.unshift(await sp.getPlaylist(id));
     const p = state.playlists.find(p => p.id === id);
-    state.selected.set(id, defaultMateName(p));
     $('#paste-url').value = '';
     $('#filter').value = '';
+    if (canRead(p)) state.selected.set(id, defaultMateName(p));
+    else $('#shared-wrap').open = true;
     renderPlaylists();
+    if (!canRead(p)) showError(new Error(`"${p.name}" belongs to ${p.owner}, so the mixer can't read it. It's in the "Shared with you" list below with the steps to make your own copy.`));
   } catch (err) { showError(err); }
 });
 

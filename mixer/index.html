@@ -24,13 +24,21 @@
     <section id="app-view" hidden>
       <div class="card">
         <h2>1 · Pick the playlists</h2>
-        <p class="hint">Tick each mate's playlist and set whose picks they are. Mates' lists show up here once they've added you as a collaborator (or once you've followed them).</p>
+        <p class="hint">Tick each mate's playlist and set whose picks they are. This list shows playlists you own or collaborate on. Ones that are only shared with you are listed separately below.</p>
         <div class="row">
           <input id="filter" type="search" placeholder="Filter playlists…">
           <input id="paste-url" type="text" placeholder="…or paste a playlist link">
           <button id="paste-btn">Add</button>
         </div>
         <div id="playlists" class="playlists">Loading your playlists…</div>
+
+        <details id="shared-wrap" class="shared" hidden>
+          <summary>Shared with you, so they can't be merged directly (<span id="shared-count"></span>)</summary>
+          <p class="hint">Spotify only lets the mixer read playlists you own or collaborate on. To use one of these, make your own copy:
+            open it in Spotify, click any song, press Ctrl+A (Cmd+A on Mac), then right-click → <b>Add to playlist</b> → <b>New playlist</b>.
+            Refresh this page and your copy will appear in the list above.</p>
+          <div id="shared" class="playlists"></div>
+        </details>
       </div>
 
       <div class="card">
