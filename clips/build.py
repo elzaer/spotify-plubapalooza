@@ -39,7 +39,7 @@ RATE = 44100
 
 # Category names must match categories in the phone app; the app files clips by the
 # "Category - " prefix of the file name.
-CATEGORY = {"quiz": "Lions Quiz", "beer": "Beer Run", "fact": "Chat Facts", "sample": "Beer Run"}
+CATEGORY = {"quiz": "Lions Quiz", "beer": "Beer Run", "fact": "Chat Facts", "sample": "Grand Final"}
 
 
 def category(kind: str, item: dict) -> str:

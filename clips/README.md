@@ -5,8 +5,8 @@ Turns the scripts in [`clips.toml`](clips.toml) into finished audio clips for th
 | Type | Shape | How many |
 |---|---|---|
 | **Lions Quiz** | 🚨 siren → "Lions quiz time! Question N…" → ⏱️ 20 s ticking clock → "Time's up! The answer is…" (about 40–50 s) | 20 |
-| **Beer Run** | 📯 air horn → hype voice: "BEER RUN!! Whoever…" (about 8–12 s) | 20 |
-| **Grand Final samples** | the raw audio only, no voice. Filed under **Beer Run**, so they share its rotation and cooldown | 3–5 |
+| **Beer Run** | 📯 air horn → hype voice: "BEER RUN!! Whoever…" (about 8–12 s) | 15 (+5 benched drafts) |
+| **Grand Final** | the raw audio only, no voice | 3–5 |
 | **Chat Facts** | 🔔 chime → "Campapalooza fun fact!…" (about 8–15 s) | from the Messenger export |
 
 Every quiz answer was checked against the club's records on AFL Tables, Wikipedia or afl.com.au. Each question has a `source` link in `clips.toml`, so you can check anything that gets argued about at camp.
@@ -57,4 +57,4 @@ adb push clips/out/. /sdcard/Download/Campapalooza/
 ```
 In the app: **＋ Add audio files**, then open *Downloads → Campapalooza* and select all. Each clip is filed into its category from the file name, and the **Lions Quiz** and **Chat Facts** categories are created automatically.
 
-Suggested settings in the app: Lions Quiz cooldown **30 min** (quiz clips run about 45 s), Beer Run **60 min**, Chat Facts **none**.
+Suggested settings in the app: Lions Quiz cooldown **30 min** (quiz clips run about 45 s), Beer Run **60 min**, Grand Final **120 min**, Chat Facts **none**. Set the app to **3–5 songs between clips**.

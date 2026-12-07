@@ -179,6 +179,7 @@ say = "[excited] BEER RUN!! The last person to say 'just one more song' last nig
 [[beer]]
 id = "b07-battery"
 say = "[excited] BEER RUN!! Phones out! Lowest battery percentage... drink up!"
+draft = true   # benched to make room for the Grand Final clips
 
 [[beer]]
 id = "b08-last-up"
@@ -195,6 +196,7 @@ say = "[excited] BEER RUN!! Anyone NOT wearing Lions gear right now... what are 
 [[beer]]
 id = "b11-thongs"
 say = "[excited] BEER RUN!! Everyone wearing thongs... drink up! Boots crew, you're safe. This time."
+draft = true   # benched to make room for the Grand Final clips
 
 [[beer]]
 id = "b12-forgot"
@@ -203,6 +205,7 @@ say = "[excited] BEER RUN!! Whoever forgot something off the packing list... you
 [[beer]]
 id = "b13-arrived-last"
 say = "[excited] BEER RUN!! Last one to arrive at camp... the rest of us were here setting up. Drink up!"
+draft = true   # benched to make room for the Grand Final clips
 
 [[beer]]
 id = "b14-snags"
@@ -223,19 +226,21 @@ say = "[excited] BEER RUN!! Group vote, on three, point at the worst hat at camp
 [[beer]]
 id = "b18-everyone"
 say = "[excited] BEER RUN!! No excuses, no exceptions. EVERYBODY... drink up!"
+draft = true   # benched to make room for the Grand Final clips
 
 [[beer]]
 id = "b19-dishes"
 say = "[excited] BEER RUN!! Whoever's on dishes tonight gets a free pass. Everyone else, drink up, then go help them!"
+draft = true   # benched to make room for the Grand Final clips
 
 [[beer]]
 id = "b20-song-picker"
 say = "[excited] BEER RUN!! Whoever picked the song that just played... [excited] great taste, drink up!"
 
 # ─────────────────── GRAND FINAL SAMPLES ───────────────────
-# Straight audio, no voice. Played as part of the Beer Run category (shares its rotation and cooldown).
+# Straight audio, no voice. Own category: "Grand Final" (app cooldown 2 hours, so 5 clips don't wear out).
 # Put recordings in clips/samples/. start/end are optional: seconds (83.5) or "m:ss" ("41:10").
-# Add  category = "Something Else"  to file one elsewhere.
+# Add  category = "Something Else"  to file one elsewhere (e.g. "Beer Run").
 
 [[sample]]
 id = "gf26-final-siren"

@@ -40,6 +40,7 @@ val DEFAULT_CATEGORIES = listOf(
     Category("Beer Run", cooldownMin = 60),
     Category("Lions Quiz", cooldownMin = 30),
     Category("Chat Facts", cooldownMin = 0),
+    Category("Grand Final", cooldownMin = 120), // only a handful of clips, so keep them special
     Category("Stings", cooldownMin = 0),
     Category("Shout-outs", cooldownMin = 30),
 )
