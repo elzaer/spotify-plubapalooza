@@ -13,3 +13,5 @@ android/.idea/
 # Clip builder
 clips/.cache/
 clips/out/
+clips/samples/*
+!clips/samples/.gitkeep

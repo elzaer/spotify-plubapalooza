@@ -232,6 +232,17 @@ say = "[excited] BEER RUN!! Whoever's on dishes tonight gets a free pass. Everyo
 id = "b20-song-picker"
 say = "[excited] BEER RUN!! Whoever picked the song that just played... [excited] great taste, drink up!"
 
+# ─────────────────── GRAND FINAL SAMPLES ───────────────────
+# Straight audio, no voice. Played as part of the Beer Run category (shares its rotation and cooldown).
+# Put recordings in clips/samples/. start/end are optional: seconds (83.5) or "m:ss" ("41:10").
+# Add  category = "Something Else"  to file one elsewhere.
+
+[[sample]]
+id = "gf26-final-siren"
+file = "samples/final-siren-call.wav"
+# start = "0:00"
+# end = "0:22"
+
 # ─────────────────────── CHAT FACTS ───────────────────────
 # Template: chime → "Campapalooza fun fact!" → narrator reads the line.
 # These get generated from the Messenger export. Two placeholders so the pipeline can be tested.

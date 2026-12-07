@@ -39,7 +39,23 @@ RATE = 44100
 
 # Category names must match categories in the phone app; the app files clips by the
 # "Category - " prefix of the file name.
-CATEGORY = {"quiz": "Lions Quiz", "beer": "Beer Run", "fact": "Chat Facts"}
+CATEGORY = {"quiz": "Lions Quiz", "beer": "Beer Run", "fact": "Chat Facts", "sample": "Beer Run"}
+
+
+def category(kind: str, item: dict) -> str:
+    return item.get("category") or CATEGORY[kind]
+
+
+def seconds(t) -> float | None:
+    """Accepts 83, 83.5, "1:23", "1:23.5" or "0:01:23"."""
+    if t is None:
+        return None
+    if isinstance(t, (int, float)):
+        return float(t)
+    total = 0.0
+    for part in str(t).split(":"):
+        total = total * 60 + float(part)
+    return total
 
 
 # ───────────────────────── helpers ─────────────────────────
@@ -92,7 +108,9 @@ class Audio:
         self.spent_chars = 0
         CACHE.mkdir(exist_ok=True)
         SFX_DIR.mkdir(exist_ok=True)
-        if not fake and not self.api_key:
+
+    def need_key(self) -> None:
+        if not self.fake and not self.api_key:
             die("Set ELEVENLABS_API_KEY (or use --fake to test without it).")
 
     def _fake(self, seconds: float, freq: int, out: Path) -> Path:
@@ -107,6 +125,7 @@ class Audio:
         out = CACHE / f"tts-{key(text, voice_id, model, self.fake)}.mp3"
         if out.exists():
             return out
+        self.need_key()
         if self.fake:
             words = len(text.split())
             return self._fake(max(1.5, words / 2.6), 660, out)
@@ -127,6 +146,7 @@ class Audio:
         spec = self.cfg["sfx"].get(name)
         if not spec:
             die(f"No sound effect '{name}' in clips/sfx/ or clips.toml [sfx].")
+        self.need_key()
         if self.fake:
             return self._fake(float(spec.get("seconds", 2)), 330, CACHE / f"fake-sfx-{name}.mp3")
         print(f"   🔊 generating sound effect '{name}' (one-off, then cached in clips/sfx/)")
@@ -161,7 +181,12 @@ def fact_parts(item: dict, n: int, cfg: dict) -> list:
             ("say", "narrator", f"[happy] Campapalooza fun fact! [short pause] {item['say']}")]
 
 
-TEMPLATES = {"quiz": quiz_parts, "beer": beer_parts, "fact": fact_parts}
+def sample_parts(item: dict, n: int, cfg: dict) -> list:
+    # Straight audio, no voice: just trimmed, faded and loudness-matched.
+    return [("file", item["file"], item.get("start"), item.get("end"))]
+
+
+TEMPLATES = {"quiz": quiz_parts, "beer": beer_parts, "fact": fact_parts, "sample": sample_parts}
 
 
 # ───────────────────────── assembly ─────────────────────────
@@ -181,8 +206,19 @@ def render(parts: list, audio: Audio, out: Path, lufs: float) -> float:
                 secs = p[1]
                 run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(src), "-t", str(secs),
                      "-af", f"afade=t=out:st={max(0, secs - 0.5)}:d=0.5", "-ar", str(RATE), "-ac", "2", str(seg)])
+            elif kind == "file":
+                src = HERE / p[1]
+                start, end = seconds(p[2]), seconds(p[3])
+                trim = (["-ss", str(start)] if start is not None else []) + (["-to", str(end)] if end is not None else [])
+                run(["ffmpeg", "-y", *trim, "-i", str(src), "-ar", str(RATE), "-ac", "2", str(seg)])
+                # Short fades so a trimmed cut doesn't click in or out.
+                length = duration(seg)
+                faded = tmp / f"{i:02d}f.wav"
+                run(["ffmpeg", "-y", "-i", str(seg), "-af",
+                     f"afade=t=in:d=0.15,afade=t=out:st={max(0, length - 0.4)}:d=0.4", str(faded)])
+                seg = faded
             else:
-                src = audio.sfx(p[1]) if kind == "sfx" else audio.voice(p[2], p[1]) if kind == "say" else HERE / p[1]
+                src = audio.sfx(p[1]) if kind == "sfx" else audio.voice(p[2], p[1])
                 run(["ffmpeg", "-y", "-i", str(src), "-ar", str(RATE), "-ac", "2", str(seg)])
             segs.append(seg)
 
@@ -220,6 +256,9 @@ def main() -> None:
                 continue
             if args.only and not item["id"].startswith(args.only):
                 continue
+            if kind == "sample" and not (HERE / item["file"]).exists():
+                print(f"⚠ skipping {item['id']}: {item['file']} not found")
+                continue
             jobs.append((kind, n, item, template(item, n, cfg)))
 
     if args.list:
@@ -227,7 +266,7 @@ def main() -> None:
         for kind, n, item, parts in jobs:
             chars = sum(len(p[2]) for p in parts if p[0] == "say")
             total += chars
-            print(f"{CATEGORY[kind]:<11} {item['id']:<24} ~{chars:>4} chars")
+            print(f"{category(kind, item):<11} {item['id']:<24} ~{chars:>4} chars")
         print(f"\n{len(jobs)} clips, ~{total} characters of speech (≈ that many ElevenLabs credits, plus sound effects)")
         return
 
@@ -238,9 +277,10 @@ def main() -> None:
 
     built = skipped = 0
     for kind, n, item, parts in jobs:
-        name = f"{CATEGORY[kind]} - {item['id']}{' (fake)' if args.fake else ''}.m4a"
+        name = f"{category(kind, item)} - {item['id']}{' (fake)' if args.fake else ''}.m4a"
         out = OUT / name
-        sig = key(parts, cfg["voices"], cfg["settings"], args.fake)
+        mtimes = [(HERE / p[1]).stat().st_mtime for p in parts if p[0] == "file"]
+        sig = key(parts, cfg["voices"], cfg["settings"], args.fake, mtimes)
         if out.exists() and manifest.get(name) == sig and not args.force:
             skipped += 1
             continue
