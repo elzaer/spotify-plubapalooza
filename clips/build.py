@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -100,6 +101,16 @@ def post(path: str, body: dict, api_key: str) -> bytes:
 
 # ───────────────────────── audio sources ─────────────────────────
 
+AUDIO_EXTS = (".mp3", ".wav", ".m4a", ".ogg", ".flac", ".aac", ".opus")
+
+
+def find_audio(stem: Path) -> Path | None:
+    """clips/sfx/siren → clips/sfx/siren.mp3 (or .wav, .m4a, …), if any exists."""
+    for ext in AUDIO_EXTS:
+        if stem.with_suffix(ext).exists():
+            return stem.with_suffix(ext)
+    return None
+
 class Audio:
     def __init__(self, cfg: dict, fake: bool):
         self.cfg = cfg
@@ -108,6 +119,7 @@ class Audio:
         self.spent_chars = 0
         CACHE.mkdir(exist_ok=True)
         SFX_DIR.mkdir(exist_ok=True)
+        (HERE / "samples" / "beer").mkdir(parents=True, exist_ok=True)
 
     def need_key(self) -> None:
         if not self.fake and not self.api_key:
@@ -138,14 +150,18 @@ class Audio:
         print(f"   🗣  {voice_name}: {text[:60]}{'…' if len(text) > 60 else ''}")
         return out
 
-    def sfx(self, name: str) -> Path:
-        for ext in (".mp3", ".wav", ".m4a", ".ogg", ".flac"):
-            p = SFX_DIR / f"{name}{ext}"
-            if p.exists():
-                return p
+    def sfx(self, name: str, optional: bool = False) -> Path | None:
+        found = find_audio(SFX_DIR / name)
+        if found:
+            return found
         spec = self.cfg["sfx"].get(name)
-        if not spec:
-            die(f"No sound effect '{name}' in clips/sfx/ or clips.toml [sfx].")
+        if not self.cfg["settings"].get("generate_sfx", False) or not spec:
+            if optional:
+                return None
+            if self.fake:
+                return self._fake(2, 330, CACHE / f"fake-sfx-{name}.mp3")
+            die(f"Missing sound effect: put a file called '{name}' (.mp3/.wav/.m4a…) in clips/sfx/, "
+                f"or set generate_sfx = true in clips.toml to have ElevenLabs make one.")
         self.need_key()
         if self.fake:
             return self._fake(float(spec.get("seconds", 2)), 330, CACHE / f"fake-sfx-{name}.mp3")
@@ -160,25 +176,42 @@ class Audio:
 # ───────────────────────── clip templates ─────────────────────────
 # A clip is a list of parts: ("sfx", name) · ("say", voice, text) · ("gap", seconds) · ("file", path)
 
+# Lines that are the same in every clip are separate parts, so each is generated ONCE and
+# reused from the cache (saves ~3,000 credits across the quiz and chat facts).
+QUIZ_INTRO = "[excited] Lions quiz time!"
+QUIZ_REVEAL = "Time's up! [short pause] The answer is..."
+FACT_INTRO = "[happy] Campapalooza fun fact!"
+
+
 def quiz_parts(item: dict, n: int, cfg: dict) -> list:
     think = float(cfg["settings"].get("quiz_think_seconds", 20))
     return [
         ("sfx", "siren"), ("gap", 0.3),
-        ("say", "quizmaster", f"[excited] Lions quiz time! Question {n}. [short pause] {item['q']}"),
+        ("say", "quizmaster", QUIZ_INTRO), ("gap", 0.35),
+        ("say", "quizmaster", item["q"]),
         ("gap", 0.4),
         ("tick", think),
         ("gap", 0.3),
-        ("say", "quizmaster", f"Time's up! [short pause] The answer is... {item['a']}"),
+        ("say", "quizmaster", QUIZ_REVEAL), ("gap", 0.25),
+        ("say", "quizmaster", item["a"]),
     ]
 
 
 def beer_parts(item: dict, n: int, cfg: dict) -> list:
-    return [("sfx", "airhorn"), ("gap", 0.15), ("say", "hype", item["say"])]
+    # Your own recording (clips/samples/beer/<id>.m4a etc.), with the air horn in front if you have one.
+    # Set beer_source = "ai" in clips.toml to have ElevenLabs read the script instead.
+    if cfg["settings"].get("beer_source", "recorded") == "ai":
+        voice = [("say", "hype", item["say"])]
+    else:
+        rec = find_audio(HERE / "samples" / "beer" / item["id"])
+        voice = [("file", str(rec.relative_to(HERE)) if rec else f"samples/beer/{item['id']}.m4a", None, None)]
+    return [("sfx?", "airhorn"), ("gap", 0.15), *voice]
 
 
 def fact_parts(item: dict, n: int, cfg: dict) -> list:
-    return [("sfx", "chime"), ("gap", 0.2),
-            ("say", "narrator", f"[happy] Campapalooza fun fact! [short pause] {item['say']}")]
+    return [("sfx?", "chime"), ("gap", 0.2),
+            ("say", "narrator", FACT_INTRO), ("gap", 0.3),
+            ("say", "narrator", item["say"])]
 
 
 def sample_parts(item: dict, n: int, cfg: dict) -> list:
@@ -191,13 +224,18 @@ TEMPLATES = {"quiz": quiz_parts, "beer": beer_parts, "fact": fact_parts, "sample
 
 # ───────────────────────── assembly ─────────────────────────
 
-def render(parts: list, audio: Audio, out: Path, lufs: float) -> float:
+def render(parts: list, audio: Audio, out: Path, lufs: float, stems: Path | None = None) -> float:
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         segs: list[Path] = []
         for i, p in enumerate(parts):
             seg = tmp / f"{i:02d}.wav"
             kind = p[0]
+            if kind == "sfx?":  # optional effect: left out if you haven't supplied it
+                src = audio.sfx(p[1], optional=True)
+                if src is None:
+                    continue
+                kind, p = "sfx", ("sfx", p[1])
             if kind == "gap":
                 run(["ffmpeg", "-y", "-f", "lavfi", "-i", f"anullsrc=r={RATE}:cl=stereo", "-t", str(p[1]), str(seg)])
             elif kind == "tick":
@@ -221,6 +259,14 @@ def render(parts: list, audio: Audio, out: Path, lufs: float) -> float:
                 src = audio.sfx(p[1]) if kind == "sfx" else audio.voice(p[2], p[1])
                 run(["ffmpeg", "-y", "-i", str(src), "-ar", str(RATE), "-ac", "2", str(seg)])
             segs.append(seg)
+            if stems is not None and kind != "gap":
+                stems.mkdir(parents=True, exist_ok=True)
+                if kind == "say":  # e.g. 05-say-quizmaster-whats-the-lions-highest.wav
+                    words = re.sub(r"\[[^\]]*\]", "", p[2]).lower().split()[:5]
+                    label = p[1] + "-" + "-".join(re.sub(r"[^a-z0-9]", "", w) for w in words)
+                else:
+                    label = p[1] if kind == "sfx" else Path(p[1]).stem if kind == "file" else kind
+                shutil.copy(seg, stems / f"{len(segs):02d}-{kind}-{label}.wav")
 
         listing = tmp / "list.txt"
         listing.write_text("".join(f"file '{s}'\n" for s in segs))
@@ -241,6 +287,8 @@ def main() -> None:
     ap.add_argument("--drafts", action="store_true", help="include clips marked draft = true")
     ap.add_argument("--list", action="store_true", help="list clips and estimated credits, build nothing")
     ap.add_argument("--force", action="store_true", help="rebuild clips even if unchanged")
+    ap.add_argument("--stems", action="store_true",
+                    help="also save each clip's pieces (voice lines, effects) to clips/out/stems/ for hand editing")
     ap.add_argument("--config", default=str(HERE / "clips.toml"))
     args = ap.parse_args()
 
@@ -256,18 +304,25 @@ def main() -> None:
                 continue
             if args.only and not item["id"].startswith(args.only):
                 continue
-            if kind == "sample" and not (HERE / item["file"]).exists():
-                print(f"⚠ skipping {item['id']}: {item['file']} not found")
+            parts = template(item, n, cfg)
+            missing = [p[1] for p in parts if p[0] == "file" and not (HERE / p[1]).exists()]
+            if missing:
+                print(f"⚠ skipping {item['id']}: {missing[0]} not found")
                 continue
-            jobs.append((kind, n, item, template(item, n, cfg)))
+            jobs.append((kind, n, item, parts))
 
     if args.list:
+        seen: set[str] = set()
         total = 0
         for kind, n, item, parts in jobs:
-            chars = sum(len(p[2]) for p in parts if p[0] == "say")
+            new_lines = [p[2] for p in parts if p[0] == "say" and p[2] not in seen]
+            seen.update(new_lines)
+            chars = sum(len(t) for t in new_lines)
             total += chars
-            print(f"{category(kind, item):<11} {item['id']:<24} ~{chars:>4} chars")
-        print(f"\n{len(jobs)} clips, ~{total} characters of speech (≈ that many ElevenLabs credits, plus sound effects)")
+            src = "recorded" if any(p[0] == "file" for p in parts) else "AI voice"
+            print(f"{category(kind, item):<11} {item['id']:<24} {src:<9} ~{chars:>4} chars")
+        print(f"\n{len(jobs)} clips, ~{total} characters of new speech "
+              f"(≈ that many ElevenLabs credits; repeated lines counted once)")
         return
 
     audio = Audio(cfg, args.fake)
@@ -280,12 +335,13 @@ def main() -> None:
         name = f"{category(kind, item)} - {item['id']}{' (fake)' if args.fake else ''}.m4a"
         out = OUT / name
         mtimes = [(HERE / p[1]).stat().st_mtime for p in parts if p[0] == "file"]
+        mtimes += [str(f) + str(f.stat().st_mtime) for f in sorted(SFX_DIR.glob("*")) if f.is_file()]
         sig = key(parts, cfg["voices"], cfg["settings"], args.fake, mtimes)
         if out.exists() and manifest.get(name) == sig and not args.force:
             skipped += 1
             continue
         print(f"▶ {name}")
-        secs = render(parts, audio, out, lufs)
+        secs = render(parts, audio, out, lufs, OUT / "stems" / item["id"] if args.stems else None)
         manifest[name] = sig
         manifest_path.write_text(json.dumps(manifest, indent=1))
         print(f"   ✓ {secs:.1f}s")

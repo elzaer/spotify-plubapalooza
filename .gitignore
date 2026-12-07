@@ -15,3 +15,4 @@ clips/.cache/
 clips/out/
 clips/samples/*
 !clips/samples/.gitkeep
+clips/sfx/*

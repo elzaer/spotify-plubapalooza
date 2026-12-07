@@ -9,6 +9,8 @@
 model = "eleven_v4"          # ElevenLabs TTS model id (v4 is their newest; "eleven_v3" also works)
 target_lufs = -14            # roughly Spotify's loudness, so clips don't blast or vanish
 quiz_think_seconds = 20      # ticking clock length
+beer_source = "recorded"     # "recorded": your recordings in clips/samples/beer/<id>.m4a · "ai": ElevenLabs reads them
+generate_sfx = false         # false: use your own files in clips/sfx/ · true: ElevenLabs makes any that are missing
 
 # Paste voice IDs from elevenlabs.io → Voices (click a voice → "Copy voice ID").
 # Pick a big, booming one for the quizmaster and a hyped one for the beer runs.
@@ -17,8 +19,9 @@ quizmaster = "PASTE_VOICE_ID"
 hype = "PASTE_VOICE_ID"
 narrator = "PASTE_VOICE_ID"
 
-# Sound effects are generated once by ElevenLabs from these descriptions and cached in clips/sfx/.
-# To use your own instead, drop a file with the same name in clips/sfx/ (e.g. siren.mp3).
+# Sound effects: put your own files in clips/sfx/, named siren, tick, airhorn and chime (any audio
+# format). siren + tick are needed for the quiz; airhorn (beer runs) and chime (chat facts) are optional.
+# Only if generate_sfx = true does ElevenLabs make missing ones from these descriptions.
 [sfx]
 siren = { prompt = "Australian football stadium end-of-quarter siren, long loud single blast, crowd murmur behind", seconds = 3 }
 tick = { prompt = "Game-show countdown clock ticking steadily, tense, no music, ending with a short buzzer", seconds = 21 }
@@ -150,7 +153,9 @@ a = "Justin Leppitsch, with twenty-six goals seventeen."
 source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
 
 # ─────────────────────── BEER RUN ───────────────────────
-# Template: airhorn → hype voice reads the line.
+# Template: airhorn (if you have one) → YOUR recording of the line.
+# Record each line and save it as clips/samples/beer/<id>.m4a (or .mp3/.wav…), e.g. samples/beer/b02-snake.m4a.
+# The text below is your script. Clips without a recording yet are skipped.
 
 [[beer]]
 id = "b01-cards"
