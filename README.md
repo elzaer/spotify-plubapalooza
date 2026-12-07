@@ -6,6 +6,7 @@ Tools for **Campapalooza**: four mates each choose 100 songs. The songs get merg
 |---|---|---|
 | [`mixer/`](mixer/) | Static web app: pick the mates' Spotify playlists, then merge, remove duplicates, smart shuffle, and write the result to a new Spotify playlist | ✅ v1 |
 | [`android/`](android/) | **Campapalooza Clips**: plays "BEER RUUUN!!" style clips between Spotify songs after 10am, offline. [Download the latest APK](https://github.com/elzaer/spotify-plubapalooza/releases/tag/clips-latest) | ✅ v1 |
+| [`clips/`](clips/) | **Clip builder**: Lions quiz, beer runs and chat facts, using ElevenLabs voices + ffmpeg. Outputs app-ready, loudness-matched clips | ✅ v1 |
 
 **Why there's no custom player:** Spotify never repeats a song when one playlist is played straight through with **shuffle off**. That's also its most reliable offline mode. So the mixer only has to get the order right; Spotify plays it.
 

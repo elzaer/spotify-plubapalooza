@@ -57,10 +57,19 @@ object Store {
                 context.contentResolver.openInputStream(uri)!!.use { input ->
                     File(clipsDir(), file).outputStream().use { input.copyTo(it) }
                 }
-                val name = display.substringBeforeLast('.').replace('_', ' ').trim().ifEmpty { "Clip" }
-                val cats = library.value.categories.map { it.name }
-                val category = guessCategory(name, cats)
-                update { it.copy(clips = it.clips + Clip(id, name, file, category)) }
+                val base = display.substringBeforeLast('.').replace('_', ' ').trim().ifEmpty { "Clip" }
+                // Files from clips/build.py are named "Category - id.m4a": file them straight into that
+                // category, creating it if needed. Anything else is guessed from the name.
+                val prefixed = base.split(" - ", limit = 2).takeIf { it.size == 2 && it[0].isNotBlank() }
+                val name = prefixed?.get(1)?.trim() ?: base
+                update { lib ->
+                    val cats = lib.categories.map { it.name }
+                    val category = prefixed?.get(0)?.trim()?.let { p -> cats.firstOrNull { it.equals(p, true) } ?: p }
+                        ?: guessCategory(base, cats)
+                    val newCats = if (cats.any { it.equals(category, true) }) lib.categories
+                        else lib.categories + Category(category, cooldownFor(category))
+                    lib.copy(categories = newCats, clips = lib.clips + Clip(id, name, file, category))
+                }
                 added++
             }.onFailure { Party.log("Import failed: ${it.message}") }
         }
@@ -71,6 +80,9 @@ object Store {
         clipFile(clip).delete()
         update { lib -> lib.copy(clips = lib.clips.filterNot { it.id == clip.id }) }
     }
+
+    private fun cooldownFor(category: String) =
+        DEFAULT_CATEGORIES.firstOrNull { it.name.equals(category, true) }?.cooldownMin ?: 0
 
     private fun guessCategory(name: String, cats: List<String>): String {
         val n = name.lowercase()

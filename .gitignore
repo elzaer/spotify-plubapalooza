@@ -9,3 +9,7 @@ android/.idea/
 *.apk
 *.aab
 .kotlin/
+
+# Clip builder
+clips/.cache/
+clips/out/

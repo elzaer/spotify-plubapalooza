@@ -38,6 +38,8 @@ data class Library(
 
 val DEFAULT_CATEGORIES = listOf(
     Category("Beer Run", cooldownMin = 60),
+    Category("Lions Quiz", cooldownMin = 30),
+    Category("Chat Facts", cooldownMin = 0),
     Category("Stings", cooldownMin = 0),
     Category("Shout-outs", cooldownMin = 30),
 )
