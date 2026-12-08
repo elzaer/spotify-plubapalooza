@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 import urllib.error
 import urllib.request
@@ -85,19 +86,33 @@ def key(*parts: object) -> str:
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:16]
 
 
-def post(path: str, body: dict, api_key: str) -> bytes:
-    req = urllib.request.Request(
-        API + path,
-        data=json.dumps(body).encode(),
-        headers={"xi-api-key": api_key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            return r.read()
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode(errors="replace")[:500]
-        die(f"ElevenLabs {e.code} on {path}: {detail}")
+def post(path: str, body: dict, api_key: str, attempts: int = 6) -> bytes:
+    """POST to ElevenLabs, retrying network hiccups, rate limits (429) and server errors (5xx)."""
+    for attempt in range(1, attempts + 1):
+        req = urllib.request.Request(
+            API + path,
+            data=json.dumps(body).encode(),
+            headers={"xi-api-key": api_key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode(errors="replace")[:500]
+            retryable = e.code == 429 or e.code >= 500
+            if not retryable or attempt == attempts:
+                die(f"ElevenLabs {e.code} on {path}: {detail}")
+            wait = float(e.headers.get("Retry-After") or 0) or min(60, 2 ** attempt)
+            print(f"   ⏳ ElevenLabs {e.code}, retrying in {wait:.0f}s ({attempt}/{attempts - 1})")
+        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
+            if attempt == attempts:
+                die(f"Couldn't reach ElevenLabs after {attempts} tries: {e}. "
+                    "Check your connection and run the same command again; finished clips are kept.")
+            wait = min(60, 2 ** attempt)
+            print(f"   ⏳ network hiccup ({getattr(e, 'reason', e)}), retrying in {wait}s ({attempt}/{attempts - 1})")
+        time.sleep(wait)
+    raise AssertionError("unreachable")
 
 
 # ───────────────────────── audio sources ─────────────────────────
