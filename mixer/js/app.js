@@ -191,11 +191,35 @@ $('#create-btn').addEventListener('click', async () => {
     const mates = [...new Set(state.order.flatMap(t => t.pickedBy))].join(', ');
     const pl = await sp.createPlaylist(name, `Mixed by Campapalooza Mixer. Picks from ${mates}. Play with shuffle OFF.`);
     await sp.addTracks(pl.id, state.order.map(t => t.uri), (n, total) => { status.textContent = `Adding songs… ${n}/${total}`; });
+    downloadPicks();
     status.className = 'status ok';
-    status.innerHTML = `✅ Created "${esc(name)}" with ${state.order.length} songs. <a href="${esc(pl.external_urls?.spotify || `https://open.spotify.com/playlist/${pl.id}`)}" target="_blank" rel="noopener">Open in Spotify</a>. Download it on your phone and play with shuffle off.`;
+    status.innerHTML = `✅ Created "${esc(name)}" with ${state.order.length} songs (picks file downloaded for the reveal). <a href="${esc(pl.external_urls?.spotify || `https://open.spotify.com/playlist/${pl.id}`)}" target="_blank" rel="noopener">Open in Spotify</a>. Download it on your phone and play with shuffle off.`;
   } catch (err) { showError(err); status.textContent = ''; }
   $('#create-btn').disabled = false;
 });
+
+// "Who picked it?" file for the phone app's after-song reveal. Holds no Spotify credentials,
+// just title/artist/picker per song, so the app can match songs offline.
+function downloadPicks() {
+  const data = {
+    format: 'campapalooza-picks',
+    version: 1,
+    playlist: $('#pl-name').value.trim() || 'Campapalooza',
+    created: new Date().toISOString(),
+    mates: [...new Set(state.order.flatMap(t => t.pickedBy))],
+    tracks: state.order.map(t => ({
+      title: t.name,
+      artists: t.artists.map(a => a.name),
+      uri: t.uri,
+      pickedBy: t.pickedBy,
+    })),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'campapalooza-picks.json' });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#picks-btn').addEventListener('click', downloadPicks);
 
 $('#csv-btn').addEventListener('click', () => {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;

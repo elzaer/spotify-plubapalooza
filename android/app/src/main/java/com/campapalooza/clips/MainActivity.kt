@@ -128,6 +128,14 @@ private fun App(resumeTick: Int) {
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifTick++ }
     val notifOk = remember(resumeTick, notifTick) { canPostNotifications(ctx) }
 
+    val picksPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { Store.importPicks(ctx, uri) }
+                .onSuccess { Party.log("Loaded picks for $it songs") }
+                .onFailure { Party.log("Couldn't read picks file: ${it.message}") }
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             val n = Store.importClips(ctx, uris)
@@ -191,6 +199,41 @@ private fun App(resumeTick: Int) {
             }
         }
 
+        // Who picked it?
+        Section("Who picked it?") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("After every song, say who added it (all day)", Modifier.weight(1f), fontSize = 14.sp)
+                Switch(checked = lib.rules.revealEnabled, onCheckedChange = { on ->
+                    Store.update { it.copy(rules = it.rules.copy(revealEnabled = on)) }
+                })
+            }
+            val names = Reveal.namesAvailable(lib.clips)
+            val intros = Reveal.introCount(lib.clips)
+            val mates = lib.picks.flatMap { it.pickedBy }.distinct()
+            val missing = mates.filter { m -> names.none { it.equals(m, true) || it.equals(m.substringBefore(' '), true) } }
+            Text(
+                if (lib.picks.isEmpty()) "No picks file yet. In the mixer, use Download picks file, then load it here."
+                else "Picks: ${lib.picks.size} songs" + (if (lib.picksPlaylist.isNotBlank()) " from ${lib.picksPlaylist}" else ""),
+                color = Muted, fontSize = 13.sp,
+            )
+            Text(
+                if (intros == 0 && names.isEmpty()) "No reveal audio yet. Add the \"Reveal - …\" files with Add audio files below."
+                else "Reveal audio: $intros lead-in(s), names: ${names.joinToString(", ").ifEmpty { "none" }}",
+                color = Muted, fontSize = 13.sp,
+            )
+            if (missing.isNotEmpty()) {
+                Text("⚠️ No name recorded for: ${missing.joinToString(", ")}. Their songs won't be revealed.", color = Ember, fontSize = 13.sp)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { picksPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }) {
+                    Text(if (lib.picks.isEmpty()) "Load picks file" else "Replace picks file")
+                }
+                OutlinedButton(onClick = { PartyService.testReveal(ctx) }, enabled = lib.picks.isNotEmpty() && names.isNotEmpty()) {
+                    Text("▶ Test")
+                }
+            }
+        }
+
         // Rules
         Section("Rules") {
             val r = lib.rules
@@ -213,7 +256,7 @@ private fun App(resumeTick: Int) {
         // Categories
         Section("Categories") {
             Text("Each category can have a cooldown, e.g. Beer Run at most once every 60 min.", color = Muted, fontSize = 12.sp)
-            lib.categories.forEach { cat ->
+            lib.categories.filter { it.name != REVEAL_CATEGORY }.forEach { cat ->
                 val count = lib.clips.count { it.category == cat.name && it.enabled }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

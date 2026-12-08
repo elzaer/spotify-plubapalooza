@@ -76,6 +76,15 @@ object Store {
         return added
     }
 
+    /** Loads the mixer's campapalooza-picks.json (who picked each song) for the after-song reveal. */
+    fun importPicks(context: Context, uri: Uri): Int {
+        val text = context.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
+        val file = json.decodeFromString(PicksFile.serializer(), text)
+        require(file.tracks.isNotEmpty()) { "That file has no songs in it. Is it the picks file from the mixer?" }
+        update { it.copy(picks = file.tracks, picksPlaylist = file.playlist) }
+        return file.tracks.size
+    }
+
     fun deleteClip(clip: Clip) {
         clipFile(clip).delete()
         update { lib -> lib.copy(clips = lib.clips.filterNot { it.id == clip.id }) }

@@ -40,7 +40,8 @@ RATE = 44100
 
 # Category names must match categories in the phone app; the app files clips by the
 # "Category - " prefix of the file name.
-CATEGORY = {"quiz": "Lions Quiz", "beer": "Beer Run", "fact": "Chat Facts", "sample": "Grand Final"}
+CATEGORY = {"quiz": "Lions Quiz", "beer": "Beer Run", "fact": "Chat Facts", "sample": "Grand Final",
+            "reveal": "Reveal"}
 
 
 def category(kind: str, item: dict) -> str:
@@ -219,12 +220,40 @@ def sample_parts(item: dict, n: int, cfg: dict) -> list:
     return [("file", item["file"], item.get("start"), item.get("end"))]
 
 
-TEMPLATES = {"quiz": quiz_parts, "beer": beer_parts, "fact": fact_parts, "sample": sample_parts}
+def reveal_parts(item: dict, n: int, cfg: dict) -> list:
+    # One short piece of the after-song "who picked it?" reveal. The phone app strings the
+    # pieces together (lead-in + name, or crowd lead-in + name + "and" + name).
+    return [("say", item["voice"], item["say"])]
+
+
+def reveal_items(cfg: dict) -> list[dict]:
+    """[reveal] in clips.toml → one item per piece: intro-1.., crowd, and, name-<Mate>."""
+    r = cfg.get("reveal")
+    if not r:
+        return []
+    voice = r.get("voice", "narrator")
+    items = [{"id": f"intro-{i}", "say": t, "voice": voice} for i, t in enumerate(r.get("intros", []), 1)]
+    if r.get("crowd"):
+        items.append({"id": "crowd", "say": r["crowd"], "voice": voice})
+    if r.get("and"):
+        items.append({"id": "and", "say": r["and"], "voice": voice})
+    for mate, line in r.get("names", {}).items():
+        items.append({"id": f"name-{mate}", "say": line, "voice": voice})
+    return items
+
+
+TEMPLATES = {"quiz": quiz_parts, "beer": beer_parts, "fact": fact_parts, "sample": sample_parts,
+             "reveal": reveal_parts}
 
 
 # ───────────────────────── assembly ─────────────────────────
 
-def render(parts: list, audio: Audio, out: Path, lufs: float, stems: Path | None = None) -> float:
+TRIM_SILENCE = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,"
+                "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,areverse,")
+
+
+def render(parts: list, audio: Audio, out: Path, lufs: float, stems: Path | None = None,
+           trim: bool = False) -> float:
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         segs: list[Path] = []
@@ -275,14 +304,14 @@ def render(parts: list, audio: Audio, out: Path, lufs: float, stems: Path | None
 
         # Match loudness to the music so clips are neither deafening nor lost.
         run(["ffmpeg", "-y", "-i", str(joined),
-             "-af", f"loudnorm=I={lufs}:TP=-1.5:LRA=11,aresample={RATE}",
+             "-af", f"{TRIM_SILENCE if trim else ''}loudnorm=I={lufs}:TP=-1.5:LRA=11,aresample={RATE}",
              "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)])
     return duration(out)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", help="only build clips whose id starts with this")
+    ap.add_argument("--only", help="only build clips whose id starts with this (comma-separate several: q21,f02)")
     ap.add_argument("--fake", action="store_true", help="no API calls; beeps stand in for voices and effects")
     ap.add_argument("--drafts", action="store_true", help="include clips marked draft = true")
     ap.add_argument("--list", action="store_true", help="list clips and estimated credits, build nothing")
@@ -301,10 +330,11 @@ def main() -> None:
 
     jobs = []
     for kind, template in TEMPLATES.items():
-        for n, item in enumerate(cfg.get(kind, []), start=1):
+        items = reveal_items(cfg) if kind == "reveal" else cfg.get(kind, [])
+        for n, item in enumerate(items, start=1):
             if item.get("draft") and not args.drafts:
                 continue
-            if args.only and not item["id"].startswith(args.only):
+            if args.only and not item["id"].startswith(tuple(x.strip() for x in args.only.split(","))):
                 continue
             parts = template(item, n, cfg)
             missing = [p[1] for p in parts if p[0] == "file" and not (HERE / p[1]).exists()]
@@ -343,7 +373,8 @@ def main() -> None:
             skipped += 1
             continue
         print(f"▶ {name}")
-        secs = render(parts, audio, out, lufs, OUT / "stems" / item["id"] if args.stems else None)
+        secs = render(parts, audio, out, lufs, OUT / "stems" / item["id"] if args.stems else None,
+                      trim=(kind == "reveal"))
         manifest[name] = sig
         manifest_path.write_text(json.dumps(manifest, indent=1))
         print(f"   ✓ {secs:.1f}s")

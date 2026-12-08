@@ -38,6 +38,7 @@ class PartyService : Service() {
         private const val ACTION_START = "start"
         private const val ACTION_STOP = "stop"
         private const val ACTION_PLAY = "play"
+        private const val ACTION_TEST_REVEAL = "test_reveal"
         private const val EXTRA_CLIP = "clip"
         private const val EXTRA_CATEGORY = "category"
         private const val CHANNEL = "party"
@@ -51,6 +52,8 @@ class PartyService : Service() {
             ctx, Intent(ctx, PartyService::class.java).setAction(ACTION_PLAY)
                 .putExtra(EXTRA_CLIP, clipId).putExtra(EXTRA_CATEGORY, category)
         )
+
+        fun testReveal(ctx: Context) = send(ctx, Intent(ctx, PartyService::class.java).setAction(ACTION_TEST_REVEAL))
 
         private fun send(ctx: Context, i: Intent) = ContextCompat.startForegroundService(ctx, i)
     }
@@ -68,6 +71,11 @@ class PartyService : Service() {
     private var resumeSpotify = false
     private var rewindOnResume = false
     private var listening = false
+    private var prevMeta: MediaMetadata? = null       // the song before the current one, for the reveal
+    private var lastIntroId: String? = null
+    private var revealIndex: Reveal.Index? = null
+    private var revealIndexOf: List<Pick>? = null
+    private var queue: ArrayDeque<Clip> = ArrayDeque()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -85,6 +93,10 @@ class PartyService : Service() {
                 Party.log("Party stopped")
                 stopSelf()
                 return START_NOT_STICKY
+            }
+            ACTION_TEST_REVEAL -> {
+                attach()
+                testReveal()
             }
             ACTION_PLAY -> {
                 attach()
@@ -132,6 +144,7 @@ class PartyService : Service() {
         if (c != null) {
             c.registerCallback(callback, handler)
             counter.baseline(c.metadata?.let(::trackKey))
+            prevMeta = c.metadata
             Party.set { it.copy(nowPlaying = c.metadata?.let(::trackLabel)) }
             Party.log("Connected to Spotify")
         } else {
@@ -168,24 +181,72 @@ class PartyService : Service() {
     }
 
     private fun onTrack(m: MediaMetadata) {
-        if (!counter.onTrack(trackKey(m))) return
+        val finished = prevMeta           // the song that just ended
+        val key = trackKey(m)
+        if (key != counter.lastKey) prevMeta = m
+        if (!counter.onTrack(key)) return
         Party.set { it.copy(nowPlaying = trackLabel(m)) }
-        if (player != null) { refresh(); return } // a clip is already playing (someone skipped)
+        if (busy()) { refresh(); return } // something's already playing (someone skipped)
+        if (!spotifyPlaying()) { refresh(); return }
 
         val lib = Store.library.value
-        if (!inWindow(lib.rules)) { refresh(); return }
-        if (!counter.due) { refresh(); return }
-        if (!spotifyPlaying()) { refresh(); return } // wait for a song that's actually playing
+        val toPlay = mutableListOf<Clip>()
 
-        val pick = ClipPicker.pick(lib, System.currentTimeMillis(), rnd)
-        if (pick == null) {
-            Party.log("Clip due but every category is cooling down. Trying again next song.")
-            refresh()
-            return
+        // 1. Who picked the song that just finished? (all day)
+        if (lib.rules.revealEnabled && finished != null) revealFor(finished, lib)?.let { toPlay += it }
+
+        // 2. A clip, if one is due and we're in clip hours.
+        if (inWindow(lib.rules) && counter.due) {
+            val pick = ClipPicker.pick(lib, System.currentTimeMillis(), rnd)
+            if (pick == null) {
+                Party.log("Clip due but every category is cooling down. Trying again next song.")
+            } else {
+                Store.update { pick.second }
+                counter.reset(lib.rules)
+                toPlay += pick.first
+            }
         }
-        Store.update { pick.second }
-        counter.reset(lib.rules)
-        playClip(pick.first, rewind = true)
+
+        if (toPlay.isEmpty()) refresh() else playSequence(toPlay, rewind = true)
+    }
+
+    private fun picksIndex(lib: Library): Reveal.Index {
+        if (revealIndexOf !== lib.picks) {
+            revealIndex = Reveal.Index(lib.picks)
+            revealIndexOf = lib.picks
+        }
+        return revealIndex!!
+    }
+
+    /** The reveal pieces for a finished song, or null (unknown song, or nothing recorded). */
+    private fun revealFor(song: MediaMetadata, lib: Library): List<Clip>? {
+        if (lib.picks.isEmpty()) return null
+        val title = song.getString(MediaMetadata.METADATA_KEY_TITLE)
+        val artist = song.getString(MediaMetadata.METADATA_KEY_ARTIST)
+        val pickers = picksIndex(lib).lookup(title, artist)
+        if (pickers == null) {
+            Party.log("🎤 Not in the picks file: $title")
+            return null
+        }
+        val plan = Reveal.plan(pickers, lib.clips, rnd, lastIntroId)
+        if (plan == null) {
+            Party.log("🎤 No reveal recorded for ${pickers.joinToString(" & ")}")
+            return null
+        }
+        lastIntroId = plan.first().id
+        Party.log("🎤 $title: ${pickers.joinToString(" & ")}")
+        return plan
+    }
+
+    /** Test button: reveal a random song from the picks file, without pausing for a song change. */
+    private fun testReveal() {
+        val lib = Store.library.value
+        val pick = lib.picks.randomOrNull(rnd) ?: run { Party.log("Load a picks file first."); return }
+        val plan = Reveal.plan(pick.pickedBy, lib.clips, rnd, lastIntroId)
+            ?: run { Party.log("Add the Reveal audio files first."); return }
+        lastIntroId = plan.first().id
+        Party.log("🎤 Test: ${pick.title} → ${pick.pickedBy.joinToString(" & ")}")
+        playSequence(plan, rewind = false)
     }
 
     private fun inWindow(r: Rules): Boolean {
@@ -201,7 +262,7 @@ class PartyService : Service() {
         val pick: Pair<Clip, Library>? = when {
             clipId != null -> lib.clips.firstOrNull { it.id == clipId }?.let { it to ClipPicker.recordManual(lib, it, now) }
             category != null -> ClipPicker.pickInCategory(lib, category, now, rnd)
-            else -> ClipPicker.pick(lib, now, rnd) ?: lib.clips.filter { it.enabled }.randomOrNull(rnd)
+            else -> ClipPicker.pick(lib, now, rnd) ?: lib.clips.filter { it.enabled && it.category != REVEAL_CATEGORY }.randomOrNull(rnd)
                 ?.let { it to ClipPicker.recordManual(lib, it, now) }
         }
         if (pick == null) {
@@ -209,76 +270,102 @@ class PartyService : Service() {
             return
         }
         Store.update { pick.second }
-        playClip(pick.first, rewind = false)
+        playSequence(listOf(pick.first), rewind = false)
     }
 
-    private fun playClip(clip: Clip, rewind: Boolean) {
+    /**
+     * Pause Spotify, play [clips] one after another, then resume Spotify. With [rewind], the song that
+     * had just started goes back to 0:00 (it only played a fraction of a second before we paused it).
+     */
+    private fun playSequence(clips: List<Clip>, rewind: Boolean) {
         finishClip(resume = false)
-        val file = Store.clipFile(clip)
-        if (!file.exists()) {
-            Party.log("Clip file missing: ${clip.name}")
-            return
-        }
+        queue = ArrayDeque(clips)
         val wasPlaying = spotifyPlaying()
         resumeSpotify = wasPlaying
         rewindOnResume = rewind
         if (wasPlaying) controller?.transportControls?.pause()
-        Party.set { it.copy(playingClip = clip.name) }
-        Party.log("🔊 ${clip.category}: ${clip.name}")
+        // Give Spotify a moment to fade out before the first piece starts.
+        clipHandler.postDelayed({ playNext() }, 300)
+    }
 
-        // Give Spotify a moment to fade out before the clip starts.
-        clipHandler.postDelayed({
-            try {
-                val mp = MediaPlayer()
-                player = mp
-                mp.setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA) // same volume and speaker as Spotify
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
-                mp.setDataSource(file.absolutePath)
-                mp.setOnCompletionListener { finishClip(resume = true) }
-                mp.setOnErrorListener { _, what, extra ->
-                    Party.log("Couldn't play ${clip.name} ($what/$extra)")
-                    finishClip(resume = true)
-                    true
+    private fun playNext() {
+        val clip = queue.removeFirstOrNull()
+        if (clip == null) { finishClip(resume = true); return }
+        releasePlayer()
+        val file = Store.clipFile(clip)
+        if (!file.exists()) {
+            Party.log("Clip file missing: ${clip.name}")
+            playNext()
+            return
+        }
+        Party.set { it.copy(playingClip = if (clip.category == REVEAL_CATEGORY) "Who picked it?" else clip.name) }
+        if (clip.category != REVEAL_CATEGORY) Party.log("🔊 ${clip.category}: ${clip.name}")
+        try {
+            val mp = MediaPlayer()
+            player = mp
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA) // same volume and speaker as Spotify
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
+            mp.setDataSource(file.absolutePath)
+            mp.setOnCompletionListener {
+                // A short beat between pieces: suspense before a name, a breath before a clip.
+                val next = queue.firstOrNull()
+                val gap = when {
+                    next == null -> 0L
+                    next.category == REVEAL_CATEGORY && clip.category == REVEAL_CATEGORY -> 350L
+                    else -> 700L
                 }
-                mp.prepare()
-                val boost = Store.library.value.rules.boostDb
-                if (boost > 0) {
-                    enhancer = runCatching {
-                        LoudnessEnhancer(mp.audioSessionId).apply {
-                            setTargetGain(boost * 100) // millibels
-                            enabled = true
-                        }
-                    }.getOrNull()
-                }
-                mp.start()
-            } catch (e: Exception) {
-                Party.log("Couldn't play ${clip.name}: ${e.message}")
-                finishClip(resume = true)
+                clipHandler.postDelayed({ playNext() }, gap)
             }
-            refresh()
-        }, 300)
+            mp.setOnErrorListener { _, what, extra ->
+                Party.log("Couldn't play ${clip.name} ($what/$extra)")
+                clipHandler.post { playNext() }
+                true
+            }
+            mp.prepare()
+            val boost = Store.library.value.rules.boostDb
+            if (boost > 0) {
+                enhancer = runCatching {
+                    LoudnessEnhancer(mp.audioSessionId).apply {
+                        setTargetGain(boost * 100) // millibels
+                        enabled = true
+                    }
+                }.getOrNull()
+            }
+            mp.start()
+        } catch (e: Exception) {
+            Party.log("Couldn't play ${clip.name}: ${e.message}")
+            clipHandler.post { playNext() }
+        }
+        refresh()
+    }
+
+    private fun busy() = player != null || queue.isNotEmpty()
+
+    private fun releasePlayer() {
+        enhancer?.release(); enhancer = null
+        player?.let { runCatching { it.stop() }; it.release() }
+        player = null
     }
 
     private fun finishClip(resume: Boolean) {
         clipHandler.removeCallbacksAndMessages(null)
-        enhancer?.release(); enhancer = null
-        player?.let { runCatching { it.stop() }; it.release() }
-        val hadClip = player != null
-        player = null
+        val hadClip = player != null || queue.isNotEmpty()
+        queue.clear()
+        releasePlayer()
         Party.set { it.copy(playingClip = null) }
         if (resume && resumeSpotify) {
             controller?.transportControls?.let { tc ->
-                if (rewindOnResume) tc.seekTo(0) // the new song only played ~0.3s before we paused it
+                if (rewindOnResume) tc.seekTo(0)
                 tc.play()
             }
         }
         resumeSpotify = false
-        if (hadClip) refresh()
+        if (hadClip || resume) refresh()
     }
 
     // ---------- Status + notification ----------

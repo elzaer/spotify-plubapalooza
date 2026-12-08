@@ -25,6 +25,7 @@ data class Rules(
     val minSongs: Int = 5,          // a clip every minSongs..maxSongs songs
     val maxSongs: Int = 8,
     val boostDb: Int = 6,           // loudness boost for clips recorded quietly on a phone
+    val revealEnabled: Boolean = true, // after every song: "That one was added by… Luke!"
 )
 
 @Serializable
@@ -34,7 +35,109 @@ data class Library(
     val rules: Rules = Rules(),
     val lastPlayedAt: Map<String, Long> = emptyMap(),        // category -> epoch ms
     val playedThisRound: Map<String, List<String>> = emptyMap(), // category -> clip ids played since the last reset
+    val picks: List<Pick> = emptyList(),   // who picked each song, from the mixer's picks file
+    val picksPlaylist: String = "",
 )
+
+/** One song from the mixer's campapalooza-picks.json. */
+@Serializable
+data class Pick(
+    val title: String,
+    val artists: List<String> = emptyList(),
+    val uri: String = "",
+    val pickedBy: List<String> = emptyList(),
+)
+
+@Serializable
+data class PicksFile(
+    val format: String = "",
+    val playlist: String = "",
+    val tracks: List<Pick> = emptyList(),
+)
+
+/** Clips in this category are pieces of the after-song reveal, never played on their own in rotation. */
+const val REVEAL_CATEGORY = "Reveal"
+
+object Reveal {
+    private val TITLE_NOISE = listOf(
+        Regex("""\s*[-–—]\s*(\d{4}\s*)?(remaster(ed)?|re-?master(ed)?|mono|stereo|single|radio|album|original|explicit|clean|live|acoustic|edit|version|mix|remix|deluxe|bonus)\b.*$""", RegexOption.IGNORE_CASE),
+        Regex("""\s*[(\[](feat\.?|ft\.?|with|featuring)\s[^)\]]*[)\]]""", RegexOption.IGNORE_CASE),
+        Regex("""\s*[(\[][^)\]]*(remaster(ed)?|version|edit|mono|stereo|explicit|deluxe|bonus)[^)\]]*[)\]]""", RegexOption.IGNORE_CASE),
+    )
+
+    /** Same idea as the mixer's normaliseTitle/normaliseArtist, so phone and mixer agree on a song. */
+    fun norm(s: String?, isTitle: Boolean = false): String {
+        var t = s.orEmpty()
+        if (isTitle) TITLE_NOISE.forEach { t = it.replace(t, "") }
+        t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFKD).replace(Regex("\\p{M}+"), "")
+        t = t.lowercase().replace("&", "and")
+        if (!isTitle) t = t.removePrefix("the ")
+        return t.replace(Regex("[^a-z0-9]+"), " ").trim()
+    }
+
+    /** Spotify reports "Artist A, Artist B"; the first artist is the stable one. */
+    fun firstArtist(artist: String?): String = artist.orEmpty().split(", ").first()
+
+    fun key(title: String?, artist: String?) = norm(title, isTitle = true) + "|" + norm(firstArtist(artist))
+
+    class Index(picks: List<Pick>) {
+        private val byKey = HashMap<String, List<String>>()
+        private val byTitle = HashMap<String, MutableList<List<String>>>()
+
+        init {
+            for (p in picks) {
+                byKey[key(p.title, p.artists.firstOrNull())] = p.pickedBy
+                byTitle.getOrPut(norm(p.title, isTitle = true)) { mutableListOf() }.add(p.pickedBy)
+            }
+        }
+
+        val size get() = byKey.size
+
+        /** Who picked this song, or null if it isn't in the picks file. Falls back to a unique title. */
+        fun lookup(title: String?, artist: String?): List<String>? =
+            byKey[key(title, artist)] ?: byTitle[norm(title, isTitle = true)]?.singleOrNull()
+    }
+
+    private fun pieceName(c: Clip) = c.name.substringBefore(" (").trim() // "name-Luke (fake)" -> "name-Luke"
+
+    private fun pieces(clips: List<Clip>) = clips.filter { it.enabled && it.category == REVEAL_CATEGORY }
+
+    /** Mates with a recorded name piece (as written after "name-"). */
+    fun namesAvailable(clips: List<Clip>): List<String> =
+        pieces(clips).map(::pieceName).filter { it.startsWith("name-", true) }.map { it.substring(5) }
+
+    fun introCount(clips: List<Clip>) = pieces(clips).count { pieceName(it).startsWith("intro", true) }
+
+    private fun nameClip(pool: List<Clip>, mate: String): Clip? {
+        val want = listOf(mate.trim(), mate.trim().substringBefore(' '))
+        return pool.firstOrNull { c ->
+            val n = pieceName(c)
+            n.startsWith("name-", true) && want.any { n.substring(5).equals(it, true) }
+        }
+    }
+
+    /**
+     * The clips to play for a song picked by [pickers]: a random lead-in (not the same as last time)
+     * then the name, or for a crowd favourite the crowd lead-in, the names and "and" before the last.
+     * Null if there's nothing to say (no lead-in or no name recorded).
+     */
+    fun plan(pickers: List<String>, clips: List<Clip>, rnd: Random, lastIntroId: String? = null): List<Clip>? {
+        val pool = pieces(clips)
+        val names = pickers.mapNotNull { nameClip(pool, it) }.distinct()
+        if (names.isEmpty()) return null
+        val intros = pool.filter { pieceName(it).startsWith("intro", true) }
+        val crowd = pool.firstOrNull { pieceName(it).equals("crowd", true) }
+        val and = pool.firstOrNull { pieceName(it).equals("and", true) }
+        val lead = if (names.size > 1 && crowd != null) crowd
+            else intros.filter { it.id != lastIntroId }.ifEmpty { intros }.randomOrNull(rnd) ?: return null
+        val seq = mutableListOf(lead)
+        names.forEachIndexed { i, n ->
+            if (i == names.lastIndex && i > 0 && and != null) seq += and
+            seq += n
+        }
+        return seq
+    }
+}
 
 val DEFAULT_CATEGORIES = listOf(
     Category("Beer Run", cooldownMin = 60),
@@ -59,7 +162,7 @@ object ClipPicker {
     }
 
     private fun pool(lib: Library, category: String) =
-        lib.clips.filter { it.enabled && it.category == category }
+        lib.clips.filter { it.enabled && it.category == category && it.category != REVEAL_CATEGORY }
 
     /** Categories that have clips and whose cooldown has passed. */
     fun eligibleCategories(lib: Library, nowMs: Long): List<Category> =

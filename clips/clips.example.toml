@@ -323,6 +323,28 @@ draft = true   # benched to make room for the Grand Final clips
 id = "b20-song-picker"
 say = "[excited] BEER RUN!! Whoever picked the song that just played... [excited] great taste, drink up!"
 
+# ─────────────────── WHO PICKED IT? (after-song reveal) ───────────────────
+# After EVERY song (all day), the app pauses Spotify and Tom says who added it:
+#   a random lead-in + the name, or for a crowd favourite: crowd lead-in + name + "and" + name…
+# Build just these with:  python3 clips/build.py --only intro,crowd,and,name
+# The names below must match the mate names you typed in the mixer (case doesn't matter).
+
+[reveal]
+voice = "narrator"
+intros = [
+  "That one was added by...",
+  "And that banger came from...",
+  "Who picked it? It was...",
+]
+crowd = "[excited] Crowd favourite! That one was picked by..."
+and = "and"
+
+[reveal.names]
+Elz = "[excited] Elz!"
+Luke = "[excited] Luke!"
+Liam = "[excited] Liam!"
+Matt = "[excited] Matt!"
+
 # ─────────────────── GRAND FINAL SAMPLES ───────────────────
 # Straight audio, no voice. Own category: "Grand Final" (app cooldown 2 hours, so 5 clips don't wear out).
 # Put recordings in clips/samples/. start/end are optional: seconds (83.5) or "m:ss" ("41:10").
