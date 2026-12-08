@@ -13,6 +13,7 @@ target_lufs = -14            # roughly Spotify's loudness, so clips don't blast 
 quiz_think_seconds = 20      # ticking clock length
 beer_source = "recorded"     # "recorded": your recordings in clips/samples/beer/<id>.m4a · "ai": ElevenLabs reads them
 generate_sfx = false         # false: use your own files in clips/sfx/ · true: ElevenLabs makes any that are missing
+beer_sfx = "beer_open"       # sound before each beer run: any name from [sfx], e.g. "airhorn"
 
 # Paste voice IDs from elevenlabs.io → Voices (click a voice → "Copy voice ID").
 # Pick a big, booming one for the quizmaster and a hyped one for the beer runs.
@@ -23,8 +24,7 @@ narrator = "PASTE_VOICE_ID"
 
 # Sound effects: put your own files in clips/sfx/, named siren, tick, airhorn and chime (any audio
 # format). siren + tick are needed for the quiz; airhorn (beer runs) and chime (chat facts) are optional.
-# Only if generate_sfx = true
-beer_sfx = "beer_open"     # sound before each beer run: any name from [sfx] (e.g. "airhorn") does ElevenLabs make missing ones from these descriptions.
+# Only if generate_sfx = true does ElevenLabs make missing ones from these descriptions.
 [sfx]
 siren = { prompt = "Australian football stadium end-of-quarter siren, long loud single blast, crowd murmur behind", seconds = 3 }
 tick = { prompt = "Game-show countdown clock ticking steadily, tense, no music, ending with a short buzzer", seconds = 21 }
