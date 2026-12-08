@@ -23,11 +23,13 @@ narrator = "PASTE_VOICE_ID"
 
 # Sound effects: put your own files in clips/sfx/, named siren, tick, airhorn and chime (any audio
 # format). siren + tick are needed for the quiz; airhorn (beer runs) and chime (chat facts) are optional.
-# Only if generate_sfx = true does ElevenLabs make missing ones from these descriptions.
+# Only if generate_sfx = true
+beer_sfx = "beer_open"     # sound before each beer run: any name from [sfx] (e.g. "airhorn") does ElevenLabs make missing ones from these descriptions.
 [sfx]
 siren = { prompt = "Australian football stadium end-of-quarter siren, long loud single blast, crowd murmur behind", seconds = 3 }
 tick = { prompt = "Game-show countdown clock ticking steadily, tense, no music, ending with a short buzzer", seconds = 21 }
 airhorn = { prompt = "Party air horn blasts, three short then one long, rowdy crowd cheer", seconds = 3 }
+beer_open = { prompt = "A single can of beer cracking open close to the microphone: sharp metallic pop of the ring pull, then the hiss and fizz of carbonation. No music, no voices.", seconds = 2 }
 chime = { prompt = "Bright cheerful two-note quiz show chime", seconds = 1.5 }
 
 # ───────────────────────── QUIZ ─────────────────────────

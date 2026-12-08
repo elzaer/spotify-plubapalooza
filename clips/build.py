@@ -206,7 +206,7 @@ def beer_parts(item: dict, n: int, cfg: dict) -> list:
     else:
         rec = find_audio(HERE / "samples" / "beer" / item["id"])
         voice = [("file", str(rec.relative_to(HERE)) if rec else f"samples/beer/{item['id']}.m4a", None, None)]
-    return [("sfx?", "airhorn"), ("gap", 0.15), *voice]
+    return [("sfx?", cfg["settings"].get("beer_sfx", "airhorn")), ("gap", 0.15), *voice]
 
 
 def fact_parts(item: dict, n: int, cfg: dict) -> list:
