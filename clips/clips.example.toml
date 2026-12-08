@@ -1,5 +1,7 @@
-# Campapalooza clip scripts.
-# Edit the text, then run:  python3 clips/build.py
+# Campapalooza clip scripts: TEMPLATE.
+# Copy to clips/clips.toml (git-ignored, so your chat facts and edits stay private), then:
+#   cp clips/clips.example.toml clips/clips.toml
+#   python3 clips/build.py
 #
 # ElevenLabs v3/v4 voices understand audio tags in square brackets. Documented ones that suit us:
 # [excited] [happy] [laughs] [whispers] [mischievously] [sarcastic] [short pause] [long pause] [applause].

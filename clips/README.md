@@ -1,6 +1,8 @@
 # 🎙️ Clip builder
 
-Turns the scripts in [`clips.toml`](clips.toml) into finished audio clips for the Campapalooza Clips app.
+Turns the scripts in `clips/clips.toml` into finished audio clips for the Campapalooza Clips app.
+
+> **`clips.toml` is git-ignored.** The repo is public and the chat facts are personal, so the real scripts only live on your machine. The repo has [`clips.example.toml`](clips.example.toml) as a template: `cp clips/clips.example.toml clips/clips.toml`. Back up your `clips.toml` somewhere safe, because git won't.
 
 | Type | Shape | How many |
 |---|---|---|
@@ -9,7 +11,7 @@ Turns the scripts in [`clips.toml`](clips.toml) into finished audio clips for th
 | **Grand Final** | the raw audio only, no voice | 3–5 |
 | **Chat Facts** | 🔔 chime → "Campapalooza fun fact!…" (about 8–15 s) | from the Messenger export |
 
-Every quiz answer was checked against the club's records on AFL Tables, Wikipedia or afl.com.au. Each question has a `source` link in `clips.toml`, so you can check anything that gets argued about at camp.
+Every quiz answer was checked against the club's records on AFL Tables, Wikipedia or afl.com.au. Each question has a `source` link in `clips.example.toml`, so you can check anything that gets argued about at camp.
 
 ## One-time setup
 1. **ffmpeg:** `sudo apt install ffmpeg`. Python 3.11+ is all else you need; there's nothing to pip install.

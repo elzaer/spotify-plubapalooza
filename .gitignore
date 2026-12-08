@@ -17,3 +17,6 @@ clips/samples/*
 !clips/samples/.gitkeep
 clips/sfx/*
 group-chat/
+
+# Your real clip scripts (chat facts etc.), kept out of the public repo
+clips/clips.toml

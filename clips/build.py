@@ -294,6 +294,8 @@ def main() -> None:
 
     if not shutil.which("ffmpeg"):
         die("ffmpeg not found. Install it: sudo apt install ffmpeg")
+    if not Path(args.config).exists():
+        die(f"{args.config} not found. Start from the template:  cp clips/clips.example.toml clips/clips.toml")
     cfg = tomllib.loads(Path(args.config).read_text())
     lufs = float(cfg["settings"].get("target_lufs", -14))
 
