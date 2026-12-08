@@ -1,1 +1,19 @@
 config.js
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.apk
+*.aab
+.kotlin/
+
+# Clip builder
+clips/.cache/
+clips/out/
+clips/samples/*
+!clips/samples/.gitkeep
+clips/sfx/*
+group-chat/

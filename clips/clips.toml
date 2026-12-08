@@ -1,0 +1,263 @@
+# Campapalooza clip scripts.
+# Edit the text, then run:  python3 clips/build.py
+#
+# ElevenLabs v3/v4 voices understand audio tags in square brackets. Documented ones that suit us:
+# [excited] [happy] [laughs] [whispers] [mischievously] [sarcastic] [short pause] [long pause] [applause].
+# Stick to documented tags: anything else may come out as a weird sound. CAPS and !!! make it shoutier.
+
+[settings]
+model = "eleven_v4"          # ElevenLabs TTS model id (v4 is their newest; "eleven_v3" also works)
+target_lufs = -14            # roughly Spotify's loudness, so clips don't blast or vanish
+quiz_think_seconds = 20      # ticking clock length
+beer_source = "recorded"     # "recorded": your recordings in clips/samples/beer/<id>.m4a · "ai": ElevenLabs reads them
+generate_sfx = false         # false: use your own files in clips/sfx/ · true: ElevenLabs makes any that are missing
+
+# Paste voice IDs from elevenlabs.io → Voices (click a voice → "Copy voice ID").
+# Pick a big, booming one for the quizmaster and a hyped one for the beer runs.
+[voices]
+quizmaster = "PASTE_VOICE_ID"
+hype = "PASTE_VOICE_ID"
+narrator = "PASTE_VOICE_ID"
+
+# Sound effects: put your own files in clips/sfx/, named siren, tick, airhorn and chime (any audio
+# format). siren + tick are needed for the quiz; airhorn (beer runs) and chime (chat facts) are optional.
+# Only if generate_sfx = true does ElevenLabs make missing ones from these descriptions.
+[sfx]
+siren = { prompt = "Australian football stadium end-of-quarter siren, long loud single blast, crowd murmur behind", seconds = 3 }
+tick = { prompt = "Game-show countdown clock ticking steadily, tense, no music, ending with a short buzzer", seconds = 21 }
+airhorn = { prompt = "Party air horn blasts, three short then one long, rowdy crowd cheer", seconds = 3 }
+chime = { prompt = "Bright cheerful two-note quiz show chime", seconds = 1.5 }
+
+# ───────────────────────── QUIZ ─────────────────────────
+# Template: siren → "Lions quiz! Question N." + question → ticking clock → "Time's up! …" + answer.
+# `source` is for you: where the answer was checked (not read aloud).
+
+[[quiz]]
+id = "q01-highest-score"
+q = "What is the Brisbane Lions' highest ever score in a game? And for a bonus point, who copped it?"
+a = "One hundred and eighty-nine points. Twenty-nine goals fifteen, against Adelaide at the Gabba, round seventeen, two thousand and four. A hundred and forty-one point win, still the club's biggest ever."
+source = "https://afltables.com/afl/teams/brisbanel/gamer.html"
+
+[[quiz]]
+id = "q02-lowest-score"
+q = "What is the Lions' lowest ever score? A shocker at the M C G. Points, opponent and year."
+a = "Seventeen points. Against Richmond at the M C G, round four, two thousand and eighteen. Let's never speak of it again."
+source = "https://afltables.com/afl/teams/brisbanel/gamer.html"
+
+[[quiz]]
+id = "q03-biggest-loss"
+q = "The Lions' biggest ever losing margin came at Docklands in two thousand and five. Who did it, and by how much?"
+a = "St Kilda, by one hundred and thirty-nine points. One eighty-six to forty-seven, round twenty-two, two thousand and five."
+source = "https://afltables.com/afl/teams/brisbanel/gamer.html"
+
+[[quiz]]
+id = "q04-win-streak"
+q = "The Lions' longest ever winning streak started in round ten, two thousand and one. How many games in a row did they win?"
+a = "Twenty straight wins! From round ten, two thousand and one, against Essendon, through to round four, two thousand and two."
+source = "https://afltables.com/afl/teams/brisbanel/streaks.html"
+
+[[quiz]]
+id = "q05-losing-streak"
+q = "Darker times now. What is the Lions' longest ever losing streak, and in what year did it happen?"
+a = "Twelve losses in a row, in two thousand and sixteen. From round five to round seventeen."
+source = "https://afltables.com/afl/teams/brisbanel/streaks.html"
+
+[[quiz]]
+id = "q06-most-goals-game"
+q = "Only one Lion has ever kicked ten goals in a game. Who was it, and who was the opponent?"
+a = "Jonathan Brown! Ten goals one, against Carlton at the Gabba, round sixteen, two thousand and seven. The Lions won by a hundred and seventeen."
+source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+
+[[quiz]]
+id = "q07-nine-goals"
+q = "Who holds the club's second-best goal haul in a single game, with nine goals two?"
+a = "Daniel Bradshaw. Nine goals two, against Melbourne at the Gabba, round fourteen, two thousand and five."
+source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+
+[[quiz]]
+id = "q08-season-record"
+q = "What is the club record for most goals in a home and away season? Name the player and the year."
+a = "Seventy-eight goals, Jonathan Brown, in two thousand and nine. Eighty-five once you add the finals."
+source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+
+[[quiz]]
+id = "q09-sixty-club"
+q = "Only four Lions have ever kicked sixty or more goals in a home and away season. Jonathan Brown, Daniel Bradshaw and Alastair Lynch are three. Who is the fourth?"
+a = "Logan Morris! Sixty-three in the home and away season of two thousand and twenty-six, and seventy-two with the finals."
+source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+
+[[quiz]]
+id = "q10-finals-haul"
+q = "Who kicked the most goals ever by a Lion in a single final? Goals, opponent and year."
+a = "Alastair Lynch. Seven goals five against Adelaide, in the qualifying final at the Gabba, two thousand and two."
+source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+
+[[quiz]]
+id = "q11-four-way-tie"
+q = "In two thousand and fifteen, the club best and fairest was shared. How many players tied, and name them all for the full point."
+a = "Four of them! Dayne Beams, Stefan Martin, Mitch Robinson and Dayne Zorko, all tied in two thousand and fifteen."
+source = "https://en.wikipedia.org/wiki/List_of_Brisbane_Lions_individual_awards_and_records"
+
+[[quiz]]
+id = "q12-first-bnf"
+q = "Who won the very first Brisbane Lions best and fairest, back in nineteen ninety-seven?"
+a = "Matthew Clarke. The first ever Merrett Murray Medal, nineteen ninety-seven."
+source = "https://en.wikipedia.org/wiki/List_of_Brisbane_Lions_individual_awards_and_records"
+
+[[quiz]]
+id = "q13-1999-tie"
+q = "The nineteen ninety-nine best and fairest was a tie. Name both winners."
+a = "Jason Akermanis and Justin Leppitsch."
+source = "https://en.wikipedia.org/wiki/List_of_Brisbane_Lions_individual_awards_and_records"
+
+[[quiz]]
+id = "q14-biggest-quarter"
+q = "The Lions' highest scoring quarter ever came in round five, two thousand and one, against Fremantle, and they were behind at three quarter time! How many points did they kick in that last quarter?"
+a = "Eighty-four points! Thirteen goals six in the last quarter, turning a nine point deficit into a forty-nine point win."
+source = "https://afltables.com/afl/teams/brisbanel/qh.html (Q-by-Q: 3.4 9.9 12.15 25.21 v Fremantle 6.2 8.4 15.6 19.8)"
+
+[[quiz]]
+id = "q15-big-half"
+q = "What is the most points the Lions have ever kicked in a single half of football? Bonus point for the opponent."
+a = "One hundred and thirty-one points, in the first half against Fremantle at the Gabba, round twenty, nineteen ninety-nine."
+source = "https://afltables.com/afl/teams/brisbanel/qh.html"
+
+[[quiz]]
+id = "q16-66-and-lost"
+q = "In two thousand, the Lions kicked sixty-six points in one quarter, one of their best ever, and still lost the game. Who beat them?"
+a = "Carlton. Round sixteen, two thousand, at the Gabba. The Lions lost one-twelve to one-fifty-six."
+source = "https://afltables.com/afl/teams/brisbanel/qh.html"
+
+[[quiz]]
+id = "q17-rising-star"
+q = "Which Lion won the A F L Rising Star in two thousand and nine?"
+a = "Daniel Rich."
+source = "https://en.wikipedia.org/wiki/List_of_Brisbane_Lions_individual_awards_and_records"
+
+[[quiz]]
+id = "q18-threepeat-margin"
+q = "The two thousand and twenty-six Grand Final against Fremantle. What was the winning margin, for the three-peat?"
+a = "Seven points! Ninety-six to eighty-nine. Back to back to back!"
+source = "https://www.afl.com.au/afl/matches/9028"
+
+[[quiz]]
+id = "q19-home-streak"
+q = "During the glory years, how many home games in a row did the Lions win, from two thousand and one to two thousand and three?"
+a = "Twenty-two home wins in a row. From round ten, two thousand and one, to round eight, two thousand and three."
+source = "https://afltables.com/afl/teams/brisbanel/streaks.html"
+
+[[quiz]]
+id = "q20-1998-goalkicker"
+q = "In the tough year of nineteen ninety-eight, who was the club's leading goalkicker, with just twenty-six goals?"
+a = "Justin Leppitsch, with twenty-six goals seventeen."
+source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+
+# ─────────────────────── BEER RUN ───────────────────────
+# Template: airhorn (if you have one) → YOUR recording of the line.
+# Record each line and save it as clips/samples/beer/<id>.m4a (or .mp3/.wav…), e.g. samples/beer/b02-snake.m4a.
+# The text below is your script. Clips without a recording yet are skipped.
+
+[[beer]]
+id = "b01-cards"
+say = "[excited] BEER RUN!! Whoever won the last game of cards... [excited] drink up, champion!"
+
+[[beer]]
+id = "b02-snake"
+say = "[excited] BEER RUN!! Whoever saw a real life snake LAST is the only one who DOESN'T have to drink. Everyone else... drink up!"
+
+[[beer]]
+id = "b03-fire"
+say = "[excited] BEER RUN!! Last person to put a log on the fire... you've earned it. Drink up!"
+
+[[beer]]
+id = "b04-mozzies"
+say = "[excited] BEER RUN!! Whoever has the most mozzie bites, count 'em up, you're feeding the wildlife, so feed yourself. Drink up!"
+
+[[beer]]
+id = "b05-esky"
+say = "[excited] BEER RUN!! Whoever's chair is closest to the esky, you're on fetching duty. Everyone gets a fresh one, and you drink first!"
+
+[[beer]]
+id = "b06-one-more-song"
+say = "[excited] BEER RUN!! The last person to say 'just one more song' last night... drink up!"
+
+[[beer]]
+id = "b07-battery"
+say = "[excited] BEER RUN!! Phones out! Lowest battery percentage... drink up!"
+draft = true   # benched to make room for the Grand Final clips
+
+[[beer]]
+id = "b08-last-up"
+say = "[excited] BEER RUN!! Whoever was the last one out of bed this morning... [laughs] drink up, sleepyhead!"
+
+[[beer]]
+id = "b09-2003-gf"
+say = "[excited] BEER RUN!! Quick! Who did the Lions beat in the two thousand and three Grand Final? Last person to shout the answer... drink up! [excited] It was Collingwood!"
+
+[[beer]]
+id = "b10-lions-gear"
+say = "[excited] BEER RUN!! Anyone NOT wearing Lions gear right now... what are you doing? Drink up!"
+
+[[beer]]
+id = "b11-thongs"
+say = "[excited] BEER RUN!! Everyone wearing thongs... drink up! Boots crew, you're safe. This time."
+draft = true   # benched to make room for the Grand Final clips
+
+[[beer]]
+id = "b12-forgot"
+say = "[excited] BEER RUN!! Whoever forgot something off the packing list... you know who you are. Drink up!"
+
+[[beer]]
+id = "b13-arrived-last"
+say = "[excited] BEER RUN!! Last one to arrive at camp... the rest of us were here setting up. Drink up!"
+draft = true   # benched to make room for the Grand Final clips
+
+[[beer]]
+id = "b14-snags"
+say = "[excited] BEER RUN!! Whoever last burnt the snags... drink up, chef!"
+
+[[beer]]
+id = "b15-river"
+say = "[excited] BEER RUN!! Whoever's been in the water most recently, you're nice and fresh. Everyone ELSE drinks!"
+
+[[beer]]
+id = "b16-volume"
+say = "[excited] BEER RUN!! Last person to touch the speaker volume... [whispers] we saw you. [excited] DRINK UP!"
+
+[[beer]]
+id = "b17-hat"
+say = "[excited] BEER RUN!! Group vote, on three, point at the worst hat at camp. One, two, three! Hat owner... drink up!"
+
+[[beer]]
+id = "b18-everyone"
+say = "[excited] BEER RUN!! No excuses, no exceptions. EVERYBODY... drink up!"
+draft = true   # benched to make room for the Grand Final clips
+
+[[beer]]
+id = "b19-dishes"
+say = "[excited] BEER RUN!! Whoever's on dishes tonight gets a free pass. Everyone else, drink up, then go help them!"
+draft = true   # benched to make room for the Grand Final clips
+
+[[beer]]
+id = "b20-song-picker"
+say = "[excited] BEER RUN!! Whoever picked the song that just played... [excited] great taste, drink up!"
+
+# ─────────────────── GRAND FINAL SAMPLES ───────────────────
+# Straight audio, no voice. Own category: "Grand Final" (app cooldown 2 hours, so 5 clips don't wear out).
+# Put recordings in clips/samples/. start/end are optional: seconds (83.5) or "m:ss" ("41:10").
+# Add  category = "Something Else"  to file one elsewhere (e.g. "Beer Run").
+
+[[sample]]
+id = "gf26-final-siren"
+file = "samples/final-siren-call.wav"
+# start = "0:00"
+# end = "0:22"
+
+# ─────────────────────── CHAT FACTS ───────────────────────
+# Template: chime → "Campapalooza fun fact!" → narrator reads the line.
+# These get generated from the Messenger export. Two placeholders so the pipeline can be tested.
+
+[[fact]]
+id = "f00-example"
+say = "Did you know? This group chat has sent more beer emojis than actual messages about planning this trip."
+draft = true   # drafts are skipped unless you run with --drafts
