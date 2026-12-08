@@ -51,6 +51,7 @@ id = "q03-biggest-loss"
 q = "The Lions' biggest ever losing margin came at Docklands in two thousand and five. Who did it, and by how much?"
 a = "St Kilda, by one hundred and thirty-nine points. One eighty-six to forty-seven, round twenty-two, two thousand and five."
 source = "https://afltables.com/afl/teams/brisbanel/gamer.html"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q04-win-streak"
@@ -75,12 +76,14 @@ id = "q07-nine-goals"
 q = "Who holds the club's second-best goal haul in a single game, with nine goals two?"
 a = "Daniel Bradshaw. Nine goals two, against Melbourne at the Gabba, round fourteen, two thousand and five."
 source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q08-season-record"
 q = "What is the club record for most goals in a home and away season? Name the player and the year."
 a = "Seventy-eight goals, Jonathan Brown, in two thousand and nine. Eighty-five once you add the finals."
 source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q09-sixty-club"
@@ -93,6 +96,7 @@ id = "q10-finals-haul"
 q = "Who kicked the most goals ever by a Lion in a single final? Goals, opponent and year."
 a = "Alastair Lynch. Seven goals five against Adelaide, in the qualifying final at the Gabba, two thousand and two."
 source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q11-four-way-tie"
@@ -105,12 +109,14 @@ id = "q12-first-bnf"
 q = "Who won the very first Brisbane Lions best and fairest, back in nineteen ninety-seven?"
 a = "Matthew Clarke. The first ever Merrett Murray Medal, nineteen ninety-seven."
 source = "https://en.wikipedia.org/wiki/List_of_Brisbane_Lions_individual_awards_and_records"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q13-1999-tie"
 q = "The nineteen ninety-nine best and fairest was a tie. Name both winners."
 a = "Jason Akermanis and Justin Leppitsch."
 source = "https://en.wikipedia.org/wiki/List_of_Brisbane_Lions_individual_awards_and_records"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q14-biggest-quarter"
@@ -123,18 +129,21 @@ id = "q15-big-half"
 q = "What is the most points the Lions have ever kicked in a single half of football? Bonus point for the opponent."
 a = "One hundred and thirty-one points, in the first half against Fremantle at the Gabba, round twenty, nineteen ninety-nine."
 source = "https://afltables.com/afl/teams/brisbanel/qh.html"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q16-66-and-lost"
 q = "In two thousand, the Lions kicked sixty-six points in one quarter, one of their best ever, and still lost the game. Who beat them?"
 a = "Carlton. Round sixteen, two thousand, at the Gabba. The Lions lost one-twelve to one-fifty-six."
 source = "https://afltables.com/afl/teams/brisbanel/qh.html"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q17-rising-star"
 q = "Which Lion won the A F L Rising Star in two thousand and nine?"
 a = "Daniel Rich."
 source = "https://en.wikipedia.org/wiki/List_of_Brisbane_Lions_individual_awards_and_records"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q18-threepeat-margin"
@@ -147,12 +156,82 @@ id = "q19-home-streak"
 q = "During the glory years, how many home games in a row did the Lions win, from two thousand and one to two thousand and three?"
 a = "Twenty-two home wins in a row. From round ten, two thousand and one, to round eight, two thousand and three."
 source = "https://afltables.com/afl/teams/brisbanel/streaks.html"
+draft = true   # benched: pre-2011, keeping the quiz recent
 
 [[quiz]]
 id = "q20-1998-goalkicker"
 q = "In the tough year of nineteen ninety-eight, who was the club's leading goalkicker, with just twenty-six goals?"
 a = "Justin Leppitsch, with twenty-six goals seventeen."
 source = "https://afltables.com/afl/teams/brisbanel/leadinggk.html"
+draft = true   # benched: pre-2011, keeping the quiz recent
+
+# ── 2011–2026 era (added so most of the quiz is from the last 15 years) ──
+
+[[quiz]]
+id = "q21-2024-margin"
+q = "The two thousand and twenty-four Grand Final against Sydney. What was the Lions' winning margin? Bonus point if you know what's spooky about it."
+a = "Sixty points! One hundred and twenty to sixty. Sydney's entire score was the same as the margin."
+source = "https://en.wikipedia.org/wiki/2024_AFL_Grand_Final"
+
+[[quiz]]
+id = "q22-gws-comeback"
+q = "On the way to the twenty twenty-four flag, the Lions came from behind to beat G W S in the semi-final. How many points down were they?"
+a = "Forty-four points! The comeback of the year."
+source = "https://en.wikipedia.org/wiki/2024_AFL_Grand_Final"
+
+[[quiz]]
+id = "q23-2024-ladder"
+q = "Where did the Lions finish on the ladder at the end of the twenty twenty-four home and away season?"
+a = "Fifth! Fourteen wins, eight losses and a draw. Then four straight finals wins, all the way to the flag."
+source = "https://en.wikipedia.org/wiki/2024_AFL_Grand_Final"
+
+[[quiz]]
+id = "q24-dual-norm-smith"
+q = "Who became the youngest ever dual Norm Smith medallist, in twenty twenty-five?"
+a = "Will Ashcroft! Best on ground in the twenty twenty-four AND twenty twenty-five Grand Finals."
+source = "https://en.wikipedia.org/wiki/2025_AFL_Grand_Final"
+
+[[quiz]]
+id = "q25-geelong-third-quarter"
+q = "In the third quarter of the twenty twenty-five Grand Final, the Lions kicked eleven goals. How many goals did Geelong kick in that quarter?"
+a = "Just one! Eleven goals four to one goal one. A one point lead became sixty-four."
+source = "https://en.wikipedia.org/wiki/2025_AFL_Grand_Final"
+
+[[quiz]]
+id = "q26-fagan-age"
+q = "When Chris Fagan won the twenty twenty-four flag, he became the oldest coach ever to win a Grand Final. How old was he?"
+a = "Sixty-three!"
+source = "https://en.wikipedia.org/wiki/2024_AFL_Grand_Final"
+
+[[quiz]]
+id = "q27-barassi-medal"
+q = "The Ron Barassi Medal, for the premiership captain, was handed out for the very first time in twenty twenty-four. Who received it?"
+a = "Co-captains Lachie Neale and Harris Andrews."
+source = "https://en.wikipedia.org/wiki/2024_AFL_Grand_Final"
+
+[[quiz]]
+id = "q28-neale-31"
+q = "Lachie Neale has won two Brownlow Medals. How many votes did he poll in each?"
+a = "Thirty-one, both times! And in twenty twenty he did it from just seventeen games: a record for votes per game."
+source = "https://en.wikipedia.org/wiki/2020_Brownlow_Medal"
+
+[[quiz]]
+id = "q29-collingwood-2023"
+q = "Sorry to bring it up. The twenty twenty-three Grand Final against Collingwood. By how many points did the Lions lose?"
+a = "Four points. Ninety to eighty-six. Still too soon."
+source = "https://en.wikipedia.org/wiki/2023_AFL_Grand_Final"
+
+[[quiz]]
+id = "q30-cameron-four-years"
+q = "Charlie Cameron was the club's leading goalkicker four seasons in a row. Name the first and last of those years."
+a = "Twenty nineteen to twenty twenty-two!"
+source = "https://en.wikipedia.org/wiki/List_of_Brisbane_Lions_individual_awards_and_records"
+
+[[quiz]]
+id = "q31-zorko-v-neale"
+q = "Since twenty fifteen, Dayne Zorko and Lachie Neale have dominated the club best and fairest. Who has won more, and how many?"
+a = "Zorko, with five! A share in twenty fifteen, then twenty sixteen, seventeen, eighteen and twenty twenty-one. Neale has four."
+source = "https://en.wikipedia.org/wiki/List_of_Brisbane_Lions_individual_awards_and_records"
 
 # ─────────────────────── BEER RUN ───────────────────────
 # Template: airhorn (if you have one) → YOUR recording of the line.
