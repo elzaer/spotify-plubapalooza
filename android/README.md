@@ -29,6 +29,15 @@ If a clip is due but every category is still cooling down, the app checks again 
    - **Battery → Fix → Allow.** Also check *Settings → Apps → Campapalooza Clips → Battery → **Unrestricted***.
 4. **Updating:** download the APK from the same link again and install it over the top. Your clips and settings are kept.
 
+## Who picked it? (after-song reveal)
+After **every song, all day**, the app says who added it: "That one was added by… **Luke!**". A crowd favourite gets "Crowd favourite! That one was picked by… Matt… and Elz!". It's the guessing game: everyone calls their guess while the song plays.
+
+1. **Picks file:** when you create the playlist in the mixer, it downloads `campapalooza-picks.json`. (There's also a *Download picks file* button.) Copy it to the phone (`adb push campapalooza-picks.json /sdcard/Download/`), then in the app: **Who picked it? → Load picks file**.
+2. **Reveal audio:** build it with `python3 clips/build.py --only intro,crowd,and,name` and add the `Reveal - …` files with **＋ Add audio files**. The app keeps them out of the normal clip rotation.
+3. Press **▶ Test** to hear a reveal for a random song.
+
+How it works: the app matches the song that just ended by title and first artist (ignoring things like "- Remastered"), pauses Spotify, plays the lead-in, a short beat, then the name, then any clip that's due, then restarts the next song from 0:00. Songs it can't match are simply skipped (shown in the log). The mate names in the mixer must match the `[reveal.names]` in `clips.toml`. Case doesn't matter, and "Luke Rogers" matches "Luke".
+
 ## Add clips
 - Record them with **Samsung Voice Recorder** (or anything else). Any audio format Android plays is fine: m4a, mp3, wav, ogg.
 - **Name the files after the category**, e.g. `beer run - chug.m4a` or `shout-outs dave.m4a`, and they'll be sorted automatically. You can change the category in the app later.
@@ -45,6 +54,7 @@ If a clip is due but every category is still cooling down, the app checks again 
 - [ ] Set *Min/Max songs* to 1 and skip a song in Spotify. A clip should play, then the song should restart from the beginning.
 - [ ] Lock the screen for 20+ minutes with music playing. Clips should still fire. (If they don't, check the battery setting.)
 - [ ] Press **🎲 Clip now** from the notification mid-song. Spotify should resume where it paused.
+- [ ] Let a song finish: the reveal should name who picked it, then the next song starts from 0:00.
 - [ ] Set the rules back to normal.
 
 ## Building it yourself (optional)

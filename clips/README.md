@@ -9,6 +9,7 @@ Turns the scripts in `clips/clips.toml` into finished audio clips for the Campap
 | **Lions Quiz** | 🚨 siren → "Lions quiz time!" → question → ⏱️ 20 s ticking clock → "Time's up! The answer is…" → answer (about 40–50 s) | 20 |
 | **Beer Run** | 📯 air horn → **your own recording** of the line (about 8–12 s) | 15 (+5 benched drafts) |
 | **Grand Final** | the raw audio only, no voice | 3–5 |
+| **Reveal** | pieces of the after-song "who picked it?": 3 lead-ins, crowd-favourite lead-in, "and", one name per mate, in the narrator's voice. The app strings them together | 9 |
 | **Chat Facts** | 🔔 chime → "Campapalooza fun fact!…" (about 8–15 s) | from the Messenger export |
 
 Every quiz answer was checked against the club's records on AFL Tables, Wikipedia or afl.com.au. Each question has a `source` link in `clips.example.toml`, so you can check anything that gets argued about at camp.
