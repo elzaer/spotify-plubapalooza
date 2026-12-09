@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Tab
 
 private val Fire = Color(0xFFFF8A3D)
 private val Ember = Color(0xFFFFB15C)
@@ -69,10 +71,13 @@ private val Muted = Color(0xFFA89B8D)
 
 class MainActivity : ComponentActivity() {
     private var resumeTick by mutableIntStateOf(0)
+    private var tab by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.init(this)
+        Spotify.init(this)
+        handleSpotifyRedirect(intent)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(
@@ -82,9 +87,25 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 Surface(Modifier.fillMaxSize(), color = Night) {
-                    App(resumeTick)
+                    App(resumeTick, tab) { tab = it }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleSpotifyRedirect(intent)
+    }
+
+    /** Spotify sign-in comes back as campapalooza://callback?code=… */
+    private fun handleSpotifyRedirect(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "campapalooza" && data.host == "callback") {
+            tab = 1
+            MixState.handleRedirect(data)
+            intent.data = null
         }
     }
 
@@ -115,7 +136,7 @@ private fun fmtMinute(m: Int): String = "%02d:%02d".format((m / 60) % 24, m % 60
 // ---------- Screen ----------
 
 @Composable
-private fun App(resumeTick: Int) {
+private fun App(resumeTick: Int, tab: Int, onTab: (Int) -> Unit) {
     val ctx = LocalContext.current
     val lib by Store.library.collectAsState()
     val status by Party.status.collectAsState()
@@ -152,6 +173,15 @@ private fun App(resumeTick: Int) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("🏕️ Campapalooza Clips", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        TabRow(selectedTabIndex = tab, containerColor = Night, contentColor = Fire) {
+            Tab(selected = tab == 0, onClick = { onTab(0) }, text = { Text("🔥 Party") })
+            Tab(selected = tab == 1, onClick = { onTab(1) }, text = { Text("🎛️ Mix") })
+        }
+        if (tab == 1) {
+            MixScreen { title, content -> Section(title, content) }
+            Spacer(Modifier.height(24.dp))
+            return@Column
+        }
         Text("Plays your clips between Spotify songs. Works offline.", color = Muted)
 
         // Setup

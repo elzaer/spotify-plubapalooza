@@ -29,6 +29,18 @@ If a clip is due but every category is still cooling down, the app checks again 
    - **Battery → Fix → Allow.** Also check *Settings → Apps → Campapalooza Clips → Battery → **Unrestricted***.
 4. **Updating:** download the APK from the same link again and install it over the top. Your clips and settings are kept.
 
+## Mix tab (make the playlist on the phone)
+
+The web mixer, built into the app, so you can mix in the car when the last playlist turns up. Needs signal; party mode doesn't.
+
+One-off setup:
+1. On [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) → your app → **Settings → Redirect URIs**, add `campapalooza://callback` (keep the `http://127.0.0.1:8080/` one for the web mixer). Save.
+2. In the app's **🎛️ Mix** tab, paste the same **Client ID** the web mixer uses (`mixer/js/config.js`), then **Sign in with Spotify**. The browser bounces back to the app.
+
+Then: tick each mate's playlist (or paste its link), tap their name chip, **Load & mix**, re-roll if you like, **Create playlist in Spotify**. The picks for the reveal load automatically, no file to copy. **Open in Spotify** → download it → shuffle off.
+
+Same rules as the web mixer: you can only read playlists you own or collaborate on.
+
 ## Who picked it? (after-song reveal)
 After **every song, all day**, the app says who added it: "That one was added by… **Luke!**". A crowd favourite gets "Crowd favourite! That one was picked by… Matt… and Elz!". It's the guessing game: everyone calls their guess while the song plays.
 
